@@ -56,6 +56,8 @@ export function defaultSettings(startDate = today()): Settings {
     goalBF: 15,
     startDate,
     stepTarget: 14000,
+    foods: {},
+    customFoods: [],
     updatedAt: now(),
   };
 }

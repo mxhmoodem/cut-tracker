@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { useApp } from '../state/store';
 import { useAuth } from '../auth/AuthProvider';
 import { C, CARD_SHADOW, FONT } from '../theme';
-import { DOW, MEM } from '../domain/plan';
+import { DOW } from '../domain/plan';
+import { editedCount, foodSections, groupOf } from '../domain/foods';
 import { fdate } from '../domain/dates';
 import { toKg, wt, wu } from '../domain/units';
 import { isRemoteConfigured } from '../sync/supabase';
-import { Card, CardLabel, DateRow, FieldRow, Toggle } from '../components/ui';
+import { Card, CardHead, CardLabel, DateRow, FieldRow, Mono, Toggle } from '../components/ui';
+import type { FoodRow, FoodSection } from '../domain/foods';
 import type { Settings, TemplateId } from '../domain/types';
 
 export function Setup() {
@@ -98,11 +100,13 @@ export function Setup() {
         <div style={{ height: 8 }} />
       </Card>
 
+      <FoodsCard />
+
       {/* --- latte default + units --- */}
       <div style={{ background: C.card, borderRadius: 18, padding: '15px 18px 18px', boxShadow: CARD_SHADOW }}>
         <CardLabel>Latte default</CardLabel>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 12 }}>
-          {MEM.latte.members.map((m) => {
+          {groupOf(set, 'latte').members.map((m) => {
             const on = set.latteDefault === m.id;
             return (
               <button
@@ -194,6 +198,148 @@ export function Setup() {
         startDate={set.startDate}
       />
     </section>
+  );
+}
+
+/**
+ * Your figures for the plan's foods.
+ *
+ * The plan ships generic macros; the tub in your fridge says something else, and
+ * next month it is a different brand again. Sections open one at a time — there
+ * are about forty foods in the plan and a flat list of them buries everything
+ * below it.
+ */
+function FoodsCard() {
+  const { data } = useApp();
+  const set = data.settings;
+  const sections = foodSections(set);
+  const mine = editedCount(set);
+  const [open, setOpen] = useState<string | null>(null);
+
+  return (
+    <Card style={{ overflow: 'hidden' }}>
+      <div style={{ padding: '15px 18px 12px' }}>
+        <CardHead label="Foods" meta={mine ? `${mine} of your own` : 'as the plan ships'} />
+        <div
+          style={{
+            marginTop: 8, fontSize: 12.5, lineHeight: 1.5,
+            color: C.muted, textWrap: 'pretty',
+          }}
+        >
+          Brands differ. Put your packet’s numbers on a food and everything that
+          uses it follows — the day’s plan, the swap sheet and every total.
+        </div>
+      </div>
+
+      {sections.map((section) => (
+        <FoodGroup
+          key={section.id}
+          section={section}
+          open={open === section.id}
+          onToggle={() => setOpen(open === section.id ? null : section.id)}
+        />
+      ))}
+      <div style={{ height: 8 }} />
+    </Card>
+  );
+}
+
+function FoodGroup({
+  section,
+  open,
+  onToggle,
+}: {
+  section: FoodSection;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const { setUi } = useApp();
+  const mine = section.rows.filter((r) => r.edited || r.custom).length;
+
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className="fr-in hov-row"
+        style={{
+          display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 48,
+          padding: '10px 18px', background: 'transparent', border: 0,
+          borderTop: `1px solid ${C.line}`, textAlign: 'left', cursor: 'pointer',
+        }}
+      >
+        <span style={{ flex: 1, fontSize: 13.5, color: C.ink }}>{section.name}</span>
+        <Mono size={11} color={C.faint2}>
+          {mine ? `${mine}/${section.rows.length}` : String(section.rows.length)}
+        </Mono>
+        <span
+          aria-hidden
+          style={{
+            width: 16, textAlign: 'center', color: C.faint, fontSize: 12,
+            transform: open ? 'rotate(90deg)' : 'none', transition: 'transform .18s',
+          }}
+        >
+          ›
+        </span>
+      </button>
+
+      {open && (
+        <>
+          {section.rows.map((row) => (
+            <FoodRowButton key={row.key} row={row} onOpen={() => setUi({ food: { key: row.key } })} />
+          ))}
+          {section.g && (
+            <button
+              type="button"
+              onClick={() => setUi({ food: { key: null, g: section.g } })}
+              className="fr-in hov-row"
+              style={{
+                display: 'block', width: '100%', minHeight: 44, padding: '12px 18px',
+                background: C.paper, border: 0, borderTop: `1px solid ${C.line}`,
+                textAlign: 'left', fontSize: 12.5, color: C.muted, cursor: 'pointer',
+              }}
+            >
+              + Add a food to this group
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function FoodRowButton({ row, onOpen }: { row: FoodRow; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={`Edit ${row.name}`}
+      className="fr-in hov-row"
+      style={{
+        display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 54,
+        padding: '9px 18px', background: 'transparent', border: 0,
+        borderTop: `1px solid ${C.line}`, textAlign: 'left', cursor: 'pointer',
+      }}
+    >
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: 'block', fontSize: 13, color: C.text2 }}>{row.name}</span>
+        <Mono size={11} color={C.faint} style={{ display: 'block', marginTop: 3 }}>
+          {`${row.per} · ${row.m[0]} kcal · ${row.m[1]}P · ${row.m[2]}F · ${row.m[3]}C`}
+        </Mono>
+      </span>
+      {(row.edited || row.custom) && (
+        <span
+          style={{
+            flex: '0 0 auto', background: C.chip, borderRadius: 8,
+            padding: '3px 7px', fontSize: 10, color: C.muted,
+          }}
+        >
+          {row.custom ? 'added' : 'yours'}
+        </span>
+      )}
+      {row.where && <Mono size={10.5} color={C.faint2}>{row.where}</Mono>}
+    </button>
   );
 }
 

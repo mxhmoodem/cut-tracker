@@ -18,14 +18,22 @@ Budget about 15 minutes. Everything below is on free tiers.
 
 In the dashboard, open **SQL Editor → New query**, paste the entire contents of
 [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql), and run it.
+Then do the same with
+[`supabase/migrations/0002_foods.sql`](supabase/migrations/0002_foods.sql), which
+adds the two columns holding your own food figures.
 
-It creates four tables (`settings`, `days`, `weigh_ins`, `measurements`), their
-indexes, and the row-level-security policies that make each row reachable only by
-the user who owns it.
+`0001` creates four tables (`settings`, `days`, `weigh_ins`, `measurements`),
+their indexes, and the row-level-security policies that make each row reachable
+only by the user who owns it. Both files are safe to re-run.
 
-Verify: **Table Editor** should list the four tables, each showing "RLS enabled".
+Verify: **Table Editor** should list the four tables, each showing "RLS enabled",
+and `settings` should have `foods` and `custom_foods` columns.
 
 > Prefer the CLI? `supabase link --project-ref <ref>` then `supabase db push`.
+
+**Already running an older deploy?** Run `0002` on its own. Until you do, the app
+notices the missing columns and syncs everything else as normal — your food edits
+simply stay on the device that made them.
 
 ## 3. Turn off open sign-up
 
@@ -157,4 +165,10 @@ and updates in the background, so a new deploy appears on second launch. To forc
 it: DevTools → Application → Service Workers → Unregister, then reload.
 
 **Data on the phone looks stale** — the app syncs on launch, on reconnect, when
-the tab regains focus, and every five minutes. *Setup → Sync now* forces it.
+the tab regains focus, every ten minutes, and a few seconds after an edit
+settles. Automatic runs are floored at one a minute; *Setup → Sync now* ignores
+that and goes immediately.
+
+**Food edits are not reaching the other device** — migration `0002` has not been
+applied to the database. Everything else still syncs; run it from step 2 and the
+edits go up on the next sync.

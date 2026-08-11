@@ -16,6 +16,13 @@ export interface SyncResult {
 }
 
 /**
+ * PostgREST's answer when a column in the payload is not in its schema cache —
+ * which is what an unapplied migration looks like from here.
+ */
+const isUnknownColumn = (e: { code?: string; message?: string }): boolean =>
+  e.code === 'PGRST204' || /column .* of 'settings'|Could not find the/i.test(e.message ?? '');
+
+/**
  * One full reconciliation: pull everything, resolve per row by last-write-wins,
  * then push back only the rows where the local copy is ahead.
  *
@@ -73,7 +80,17 @@ export async function syncOnce(userId: string, local: PersistedState): Promise<S
 
   // Push settings when ours are ahead, or when the row does not exist yet.
   if (m.settingsLocalWins || !settingsRes.data) {
-    const { error } = await sb.from('settings').upsert(fromSettings(state.settings, userId));
+    const row = fromSettings(state.settings, userId);
+    let { error } = await sb.from('settings').upsert(row);
+
+    // A database still on migration 0001 has no food columns. Retry without
+    // them rather than failing the whole run: the log is what matters, and the
+    // food edits keep working locally until the migration is applied.
+    if (error && isUnknownColumn(error)) {
+      const { foods, custom_foods, ...legacy } = row;
+      void foods; void custom_foods;
+      ({ error } = await sb.from('settings').upsert(legacy));
+    }
     if (error) throw new Error(error.message);
     pushed += 1;
   }

@@ -220,6 +220,52 @@ export function DateRow({
   );
 }
 
+/** A labelled text field row, for the parts of a food that are not numbers. */
+export function TextRow({
+  label,
+  value,
+  onChange,
+  placeholder,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+}) {
+  return (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 12,
+        padding: '7px 18px',
+        borderTop: `1px solid ${C.line}`,
+      }}
+    >
+      <div style={{ flex: '0 0 auto', fontSize: 13.5 }}>{label}</div>
+      <input
+        className="inp"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        aria-label={label}
+        style={{
+          flex: 1,
+          minWidth: 0,
+          height: 44,
+          background: C.inputBg,
+          border: `1px solid ${C.border}`,
+          borderRadius: 12,
+          textAlign: 'right',
+          padding: '0 12px',
+          fontSize: 13.5,
+          color: C.ink,
+        }}
+      />
+    </div>
+  );
+}
+
 /** A labelled numeric field row, as used by Setup's target and plan lists. */
 export function FieldRow({
   label,

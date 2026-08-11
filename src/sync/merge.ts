@@ -86,12 +86,40 @@ export function mergeStatesDetailed(
   };
 }
 
+const sameStamps = <T extends Synced>(a: Map<string, T>, b: Map<string, T>): boolean => {
+  if (a.size !== b.size) return false;
+  for (const [key, mine] of a) {
+    if (b.get(key)?.updatedAt !== mine.updatedAt) return false;
+  }
+  return true;
+};
+
+const keyed = (days: Record<string, DayLog>) => new Map(Object.entries(days));
+
+/**
+ * Whether two states hold the same rows, by the only equality sync recognises:
+ * same keys, same edit stamps. Two rows written at the same instant *are* the
+ * same write, so this never hides a real difference.
+ */
+export const sameState = (a: PersistedState, b: PersistedState): boolean =>
+  a.settings.updatedAt === b.settings.updatedAt
+  && sameStamps(keyed(a.days), keyed(b.days))
+  && sameStamps(byDate(a.weighIns), byDate(b.weighIns))
+  && sameStamps(byDate(a.measurements), byDate(b.measurements));
+
 /**
  * Folds a finished sync back into the store. Edits made while the request was in
  * flight carry newer stamps, so they survive here and push on the next run.
+ *
+ * Returns `local` itself when the sync changed nothing. That identity matters:
+ * the store treats a new state object as "an edit happened", so allocating a
+ * fresh one here would schedule another sync, which would land back here — a
+ * loop that never settles.
  */
-export const mergeStates = (local: PersistedState, incoming: PersistedState): PersistedState =>
-  mergeStatesDetailed(local, incoming).state;
+export function mergeStates(local: PersistedState, incoming: PersistedState): PersistedState {
+  const next = mergeStatesDetailed(local, incoming).state;
+  return sameState(local, next) ? local : next;
+}
 
 /** Rows edited since the last successful sync — what the badge counts as pending. */
 export function pendingCount(s: PersistedState, lastSyncAt: string | null): number {

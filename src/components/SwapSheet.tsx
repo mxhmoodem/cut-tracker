@@ -1,6 +1,6 @@
 import { useApp } from '../state/store';
 import { C, FONT } from '../theme';
-import { MEM } from '../domain/plan';
+import { groupOf } from '../domain/foods';
 import { sg } from '../domain/format';
 import { resolveComp, scaleAmt, templateFor, weetUnits } from '../domain/selectors';
 import { isSwapComp } from '../domain/types';
@@ -20,7 +20,7 @@ export function SwapSheet() {
   if (!comp || !isSwapComp(comp)) return null;
 
   const cur = resolveComp(data, comp, target.date);
-  const grp = MEM[comp.g];
+  const grp = groupOf(data.settings, comp.g);
   const u = comp.u ?? 1;
   const usedWeet = weetUnits(data, target.date, comp.id);
 

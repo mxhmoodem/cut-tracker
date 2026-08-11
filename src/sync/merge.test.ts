@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mergeStates, mergeStatesDetailed, pendingCount } from './merge';
+import { mergeStates, mergeStatesDetailed, pendingCount, sameState } from './merge';
 import { defaultSettings } from '../domain/seed';
 import type { DayLog, PersistedState, Settings } from '../domain/types';
 
@@ -124,6 +124,40 @@ describe('mergeStates (folding a sync result back in)', () => {
     const synced = state({ days: { '2026-07-30': day(T1, { steps: 4242 }) } });
 
     expect(mergeStates(current, synced).days['2026-07-30'].steps).toBe(4242);
+  });
+
+  /*
+   * The store reads a new state object as "an edit happened" and schedules a
+   * push. A sync that changed nothing must therefore hand back the object it was
+   * given, or every sync provokes the next one and the app never stops talking
+   * to the server.
+   */
+  it('returns the same object when the sync changed nothing', () => {
+    const current = state({
+      days: { '2026-08-01': day(T1) },
+      weighIns: [{ date: '2026-08-01', kg: 88, updatedAt: T1 }],
+      measurements: [{ date: '2026-08-01', waistCm: 90, updatedAt: T1 }],
+    });
+    // What a round trip returns: equal by value, all fresh objects.
+    const synced = JSON.parse(JSON.stringify(current)) as PersistedState;
+
+    expect(mergeStates(current, synced)).toBe(current);
+    expect(sameState(current, synced)).toBe(true);
+  });
+
+  it('still hands back a new object when a row actually moved', () => {
+    const current = state({ days: { '2026-08-01': day(T1) } });
+    const synced = state({ days: { '2026-08-01': day(T2, { steps: 9000 }) } });
+
+    expect(mergeStates(current, synced)).not.toBe(current);
+  });
+
+  it('sees an added or dropped row as a change', () => {
+    const one = state({ days: { a: day(T1) } });
+    const two = state({ days: { a: day(T1), b: day(T1) } });
+
+    expect(sameState(one, two)).toBe(false);
+    expect(sameState(two, one)).toBe(false);
   });
 });
 

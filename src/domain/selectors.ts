@@ -1,5 +1,6 @@
-import { BLOCK_DAYS, MEM, MON, TEMPLATES } from './plan';
+import { BLOCK_DAYS, MON, TEMPLATES } from './plan';
 import { addDays, diffDays, dowIndex, dt } from './dates';
+import { fixedOf, groupOf } from './foods';
 import { isSwapComp } from './types';
 import type {
   Comp, DayLog, Macro, Meal, PersistedState, ResolvedComp, TemplateId, TrendPoint,
@@ -32,12 +33,17 @@ export function scaleAmt(per: string, u: number): string {
   return `${v} ${unit}`;
 }
 
-/** Resolves a component against the day's swaps, falling back to the template default. */
+/**
+ * Resolves a component against the day's swaps, falling back to the template
+ * default. Both sides read through `domain/foods.ts`, so a food carrying your
+ * own brand figures resolves to those everywhere at once.
+ */
 export function resolveComp(s: PersistedState, c: Comp, key: string): ResolvedComp {
   if (!isSwapComp(c)) {
-    return { id: c.id, name: c.name, amt: c.amt, m: c.m, sw: false };
+    const f = fixedOf(s.settings, c);
+    return { id: f.id, name: f.name, amt: f.amt, m: f.m, sw: false };
   }
-  const grp = MEM[c.g];
+  const grp = groupOf(s.settings, c.g);
   const chosen = dayOf(s, key).swaps?.[c.id]
     ?? (c.g === 'latte' ? s.settings.latteDefault : c.mem);
 

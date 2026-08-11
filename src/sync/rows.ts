@@ -1,5 +1,5 @@
 import type {
-  DayLog, ManualEntry, Measurement, Settings, Strength, TemplateId, WeighIn,
+  CustomFood, DayLog, FoodEdit, ManualEntry, Measurement, Settings, Strength, TemplateId, WeighIn,
 } from '../domain/types';
 
 /* Postgres row shapes, snake_case as they come back from PostgREST. */
@@ -16,6 +16,9 @@ export interface SettingsRow {
   goal_bf: number;
   start_date: string;
   step_target: number;
+  /** Null on a row written before the foods migration. */
+  foods: Record<string, FoodEdit> | null;
+  custom_foods: CustomFood[] | null;
   updated_at: string;
 }
 
@@ -63,6 +66,8 @@ export const toSettings = (r: SettingsRow): Settings => ({
   goalBF: num(r.goal_bf),
   startDate: r.start_date,
   stepTarget: num(r.step_target),
+  foods: r.foods ?? {},
+  customFoods: r.custom_foods ?? [],
   updatedAt: iso(r.updated_at),
 });
 
@@ -101,6 +106,8 @@ export const fromSettings = (s: Settings, userId: string): SettingsRow => ({
   goal_bf: s.goalBF,
   start_date: s.startDate,
   step_target: s.stepTarget,
+  foods: s.foods ?? {},
+  custom_foods: s.customFoods ?? [],
   updated_at: s.updatedAt,
 });
 

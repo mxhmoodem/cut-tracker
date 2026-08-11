@@ -7,6 +7,7 @@ import { Progress } from './screens/Progress';
 import { Log } from './screens/Log';
 import { Setup } from './screens/Setup';
 import { SwapSheet } from './components/SwapSheet';
+import { FoodSheet } from './components/FoodSheet';
 import { SyncBadge } from './components/SyncBadge';
 import type { ScreenId } from './domain/types';
 
@@ -85,6 +86,7 @@ export function App({
 
       <SyncBadge />
       <SwapSheet />
+      <FoodSheet />
     </div>
   );
 }

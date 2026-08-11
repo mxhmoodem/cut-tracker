@@ -51,6 +51,7 @@ src/
   domain/             pure logic, no React, no I/O
     types.ts          Macro, Meal, DayLog, Settings, …
     plan.ts           swap groups (MEM), the A/B/C templates, today()
+    foods.ts          your own figures over the plan's, and foods you added
     seed.ts           empty and demo starting states
     dates.ts          UTC date maths
     format.ts         number formatting (true minus signs, tabular figures)
@@ -66,7 +67,7 @@ src/
   auth/               AuthProvider, SignIn
   state/store.tsx     local-first state, persistence, sync scheduling
   screens/            Today, WeighIn, Progress, Log, Setup
-  components/         ui.tsx, TrendChart, SwapSheet, ImageSlot, SyncBadge
+  components/         ui.tsx, TrendChart, SwapSheet, FoodSheet, ImageSlot, SyncBadge
 supabase/migrations/  schema + row-level security
 ```
 
@@ -83,6 +84,14 @@ protein, dairy or latte milk. A swap applies to that day only; the latte default
 is a setting. Weetabix Protein is capped at 2 servings a day, and the sheet
 disables it once the rest of the day already spends the cap.
 
+**Your foods.** The plan's macros are generic; brands are not. Setup → Foods
+restates any food's name, serving and macros, and adds foods of your own to a
+swap group. Only the difference from the plan is stored, keyed by food rather
+than by template component — so one edit to "Whole eggs, 3" covers templates A
+and B, and resetting it puts the plan's figures back. Everything downstream —
+the day's plan, the swap sheet, meal totals, adherence — reads through
+`domain/foods.ts`, so an edit lands everywhere at once.
+
 **The trend.** Daily weigh-ins are noise; the 7-day rolling mean is the signal.
 The weekly rate is a least-squares slope through the settled means, so it ignores
 points whose window has not yet filled. The first 9 days are shaded on the chart
@@ -95,7 +104,15 @@ checkpoints.
 **Sync.** Each row carries the timestamp of its last local edit. A sync pulls the
 whole table (a 12-week cut is a few hundred rows), keeps whichever side is newer
 per row, and pushes back only the rows this device won. It runs on launch, on
-reconnect, on focus, five-minutely, and about a second after you stop editing.
+reconnect, on focus, ten-minutely, and four seconds after you stop editing —
+but only when a row is actually ahead of the last sync. Automatic runs are
+floored at one a minute, so tabbing in and out does not start a conversation
+with the server.
+
+`mergeStates` returns the state object it was given when a sync changed nothing.
+That identity is load-bearing: the store reads a new object as "an edit
+happened", so allocating a fresh one on every sync makes each sync schedule the
+next, forever.
 
 ## Notes
 

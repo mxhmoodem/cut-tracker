@@ -7,6 +7,11 @@ import {
   resolveComp, scaleAmt, series, weeklyRate,
 } from './selectors';
 import { TEMPLATES } from './plan';
+import {
+  addFood, fixedKey, foodValue, groupOf, isEdited, memberKey, planFood, removeFood, resetFood,
+  saveFood,
+} from './foods';
+import type { FoodValue, Macro } from './types';
 
 describe('today()', () => {
   it('is a local calendar date, not a UTC shift', () => {
@@ -184,6 +189,108 @@ describe('plan resolution', () => {
     const sunday = '2026-08-09';
     expect(isFlex(sunday)).toBe(true);
     expect(planned(s, sunday)).toEqual([1850, 180, 56, 155]);
+  });
+});
+
+describe('your own food figures', () => {
+  const base = emptyState('2026-08-04');
+  const carb = TEMPLATES.A.meals[2].comps[1];    // pre-lift rice at 1.5x
+  const eggsA = TEMPLATES.A.meals[0].comps[0];   // whole eggs, 3
+  const eggsB = TEMPLATES.B.meals[0].comps[0];   // the same eggs, template B
+
+  const withSettings = (patch: Partial<typeof base.settings>) =>
+    ({ ...base, settings: { ...base.settings, ...patch } });
+
+  it('resolves a swap member through the edit, scaled by the component', () => {
+    const s = withSettings(
+      saveFood(base.settings, memberKey('rice'), {
+        name: 'Tilda basmati', per: '100 g', m: [143, 3, 1, 31],
+      }),
+    );
+    const r = resolveComp(s, carb, '2026-08-04');
+    expect(r.name).toBe('Tilda basmati');
+    expect(r.amt).toBe('150 g');
+    expect(r.m).toEqual([215, 5, 2, 47]);
+  });
+
+  it('applies one edit of a fixed item to every template using it', () => {
+    const s = withSettings(
+      saveFood(base.settings, fixedKey('Whole eggs', '3'), {
+        name: 'Burford Browns', per: '3', m: [240, 21, 17, 1],
+      }),
+    );
+    for (const comp of [eggsA, eggsB]) {
+      const r = resolveComp(s, comp, '2026-08-04');
+      expect(r.name).toBe('Burford Browns');
+      expect(r.m).toEqual([240, 21, 17, 1]);
+    }
+    // The two-egg portion in template C is a different food and is untouched.
+    expect(resolveComp(s, TEMPLATES.C.meals[4].comps[0], '2026-08-04').m).toEqual([144, 13, 10, 1]);
+  });
+
+  it('moves the day total by exactly the difference', () => {
+    const before = planned(base, '2026-08-04');
+    const s = withSettings(
+      saveFood(base.settings, fixedKey('Avocado', '80 g'), {
+        name: 'Avocado', per: '80 g', m: [148, 2, 14, 7] as Macro,
+      }),
+    );
+    // Tuesday is template C, which uses the 60 g avocado — the 80 g one is A and B.
+    expect(planned(s, '2026-08-04')).toEqual(before);
+    expect(planned(s, '2026-08-03')[0] - planned(base, '2026-08-03')[0]).toBe(20);
+  });
+
+  it('offers a food you added in its group, and resolves a day swapped onto it', () => {
+    const added = addFood(base.settings, 'dairy', {
+      name: 'Skyr, 0%', per: '200 g', m: [128, 22, 0, 8],
+    });
+    const s = withSettings(added);
+    const mine = (added.customFoods ?? [])[0];
+
+    expect(groupOf(s.settings, 'dairy').members.map((m) => m.name)).toContain('Skyr, 0%');
+
+    const evening = TEMPLATES.A.meals[4].comps[0];
+    const day = {
+      ...s,
+      days: {
+        '2026-08-03': {
+          steps: 0, strength: null as null, swaps: { [evening.id]: mine.id },
+          done: [], manual: [], updatedAt: '2026-08-03T00:00:00.000Z',
+        },
+      },
+    };
+    expect(resolveComp(day, evening, '2026-08-03').m).toEqual([128, 22, 0, 8]);
+  });
+
+  it('drops an edit that restates the plan rather than storing a no-op', () => {
+    const plan = planFood(memberKey('rice')) as FoodValue;
+    expect(saveFood(base.settings, memberKey('rice'), plan).foods).toEqual({});
+
+    const edited = { ...base.settings, ...saveFood(base.settings, memberKey('rice'), { ...plan, m: [140, 3, 0, 30] }) };
+    expect(isEdited(edited, memberKey('rice'))).toBe(true);
+    expect(foodValue(edited, memberKey('rice'))?.name).toBe(plan.name);
+
+    const reset = { ...edited, ...resetFood(edited, memberKey('rice')) };
+    expect(isEdited(reset, memberKey('rice'))).toBe(false);
+    expect(resolveComp({ ...base, settings: reset }, carb, '2026-08-04').m[0]).toBe(195);
+  });
+
+  it('falls back to the template default when a food you added is removed', () => {
+    const added = addFood(base.settings, 'carb', { name: 'Aldi wrap', per: '1 wrap', m: [98, 4, 2, 16] });
+    const mine = (added.customFoods ?? [])[0];
+    const settings = { ...base.settings, ...added };
+
+    const s = {
+      ...base,
+      settings: { ...settings, ...removeFood(settings, memberKey(mine.id)) },
+      days: {
+        '2026-08-04': {
+          steps: 0, strength: null as null, swaps: { a3c: mine.id },
+          done: [], manual: [], updatedAt: '2026-08-04T00:00:00.000Z',
+        },
+      },
+    };
+    expect(resolveComp(s, carb, '2026-08-04').memId).toBe('rice');
   });
 });
 

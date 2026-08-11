@@ -19,9 +19,15 @@ const storageKey = (userId: string | null) => `${STORAGE_PREFIX}:${userId ?? 'lo
 /** Re-check the wall clock this often, so a session left open rolls over at midnight. */
 const CLOCK_MS = 60_000;
 /** Background reconciliation interval. */
-const SYNC_MS = 5 * 60_000;
+const SYNC_MS = 10 * 60_000;
 /** Quiet period after an edit before pushing. */
-const PUSH_DEBOUNCE_MS = 1_500;
+const PUSH_DEBOUNCE_MS = 4_000;
+/**
+ * Floor between *automatic* runs — the timer, reconnect, and regaining focus.
+ * Tabbing in and out of the app is not a reason to talk to the server again.
+ * Edits and the Sync now button bypass it.
+ */
+const AUTO_GAP_MS = 60_000;
 
 const stamp = () => new Date().toISOString();
 
@@ -32,7 +38,12 @@ function load(userId: string | null): PersistedState {
       const p = JSON.parse(raw) as PersistedState;
       if (p?.settings?.targets && Array.isArray(p.settings.rotation)) {
         return {
-          settings: p.settings,
+          // Food edits arrived after v3 shipped; a log written before then has none.
+          settings: {
+            ...p.settings,
+            foods: p.settings.foods ?? {},
+            customFoods: p.settings.customFoods ?? [],
+          },
           days: Object.fromEntries(
             Object.entries(p.days ?? {}).map(([k, d]) => [k, { ...EMPTY_DAY, ...d }]),
           ),
@@ -93,6 +104,7 @@ export function StoreProvider({
       screen: initialScreen,
       date: t,
       swap: null,
+      food: null,
       block: currentBlock(initial, t),
       waistOn: false,
       sel: t,
@@ -146,7 +158,7 @@ export function StoreProvider({
   }, []);
 
   const go = useCallback((screen: ScreenId) => {
-    setUiState((s) => ({ ...s, screen, swap: null }));
+    setUiState((s) => ({ ...s, screen, swap: null, food: null }));
   }, []);
 
   const patchDay = useCallback((key: string, fn: (cur: DayLog) => DayLog) => {
@@ -201,9 +213,23 @@ export function StoreProvider({
   const dataRef = useRef(data);
   dataRef.current = data;
   const running = useRef(false);
+  /** An edit arrived mid-flight; run once more when this one finishes. */
+  const again = useRef(false);
+  const lastRunAt = useRef(0);
+  const lastSyncAtRef = useRef<string | null>(null);
+  /** Latest `runSync`, for the follow-up a finishing run schedules for itself. */
+  const runRef = useRef<(force?: boolean) => Promise<void>>(async () => {});
 
-  const runSync = useCallback(async () => {
-    if (!isRemoteConfigured || !userId || running.current) return;
+  const runSync = useCallback(async (force = false): Promise<void> => {
+    if (!isRemoteConfigured || !userId) return;
+
+    // A run in flight already covers whatever triggered this one — but it read
+    // its snapshot before that trigger, so make sure another follows.
+    if (running.current) {
+      if (force) again.current = true;
+      return;
+    }
+    if (!force && Date.now() - lastRunAt.current < AUTO_GAP_MS) return;
 
     if (!navigator.onLine) {
       setSync((s) => ({ ...s, phase: 'offline' }));
@@ -211,13 +237,22 @@ export function StoreProvider({
     }
 
     running.current = true;
+    lastRunAt.current = Date.now();
+    // Stamped before the request, so an edit made mid-flight still reads as
+    // pending afterwards and gets pushed rather than silently dropped.
+    const startedAt = stamp();
     setSync((s) => ({ ...s, phase: 'syncing', error: null }));
     try {
       const result = await syncOnce(userId, dataRef.current);
-      const at = stamp();
       // Fold the result back in; edits made mid-flight are newer and survive.
       setData((cur) => mergeStates(cur, result.state));
-      setSync({ phase: 'idle', lastSyncAt: at, pending: 0, error: null });
+      lastSyncAtRef.current = startedAt;
+      setSync({
+        phase: 'idle',
+        lastSyncAt: startedAt,
+        pending: pendingCount(dataRef.current, startedAt),
+        error: null,
+      });
     } catch (err) {
       setSync((s) => ({
         ...s,
@@ -226,13 +261,19 @@ export function StoreProvider({
       }));
     } finally {
       running.current = false;
+      if (again.current) {
+        again.current = false;
+        window.setTimeout(() => void runRef.current(true), PUSH_DEBOUNCE_MS);
+      }
     }
   }, [userId]);
+
+  runRef.current = runSync;
 
   /* Sync on sign-in, on reconnect, when the tab regains focus, and on a timer. */
   useEffect(() => {
     if (!isRemoteConfigured || !userId) return;
-    void runSync();
+    void runSync(true);
 
     const onOnline = () => void runSync();
     const onVisible = () => { if (document.visibilityState === 'visible') void runSync(); };
@@ -251,13 +292,25 @@ export function StoreProvider({
     };
   }, [userId, runSync]);
 
-  /* Push shortly after edits settle, and keep the pending count honest meanwhile. */
+  /*
+   * Push shortly after edits settle, and keep the pending count honest meanwhile.
+   *
+   * `data` changing is the "an edit happened" trigger, so nothing is scheduled
+   * unless a row is actually ahead of the last sync — a merge that brought
+   * rows *down* from the server has nothing to send back.
+   */
   useEffect(() => {
     if (!isRemoteConfigured || !userId) return;
-    setSync((s) => ({ ...s, pending: pendingCount(data, s.lastSyncAt) }));
-    const id = window.setTimeout(() => void runSync(), PUSH_DEBOUNCE_MS);
+    const pending = pendingCount(data, lastSyncAtRef.current);
+    setSync((s) => (s.pending === pending ? s : { ...s, pending }));
+    if (!pending) return;
+
+    const id = window.setTimeout(() => {
+      // Re-checked at fire time: a sync may have landed since, taking these
+      // rows with it.
+      if (pendingCount(dataRef.current, lastSyncAtRef.current)) void runSync(true);
+    }, PUSH_DEBOUNCE_MS);
     return () => window.clearTimeout(id);
-    // Intentionally keyed on `data` only: this is the "an edit happened" trigger.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, userId, runSync]);
 
@@ -265,7 +318,7 @@ export function StoreProvider({
     () => ({
       data, ui, today, sync,
       setUi, go, patchDay, setWeighIn, setMeasurement, patchSettings,
-      loadDemo, clearAll, syncNow: () => void runSync(),
+      loadDemo, clearAll, syncNow: () => void runSync(true),
     }),
     [
       data, ui, today, sync, setUi, go, patchDay, setWeighIn, setMeasurement,

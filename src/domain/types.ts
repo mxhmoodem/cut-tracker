@@ -113,6 +113,29 @@ export interface Targets {
   carbs: number;
 }
 
+/** Name, serving and macros — everything that makes one food different from another. */
+export interface FoodValue {
+  name: string;
+  /** Serving description, e.g. `100 g`. */
+  per: string;
+  m: Macro;
+}
+
+/**
+ * Your numbers for a food the plan ships. Brands differ — the plan's figures are
+ * a starting point, not a fact — so any of the three may be replaced.
+ *
+ * Stored against a key from `domain/foods.ts`, never against a template's
+ * component id, so one edit covers every meal the item appears in.
+ */
+export type FoodEdit = Partial<FoodValue>;
+
+/** A food you added yourself, offered alongside the plan's own in its swap group. */
+export interface CustomFood extends FoodValue {
+  id: string;
+  g: SwapGroupId;
+}
+
 export interface Settings extends Synced {
   targets: Targets;
   /** Template per weekday, Monday-first. Index 6 (Sunday) is the flex day. */
@@ -125,6 +148,10 @@ export interface Settings extends Synced {
   goalBF: number;
   startDate: string;
   stepTarget: number;
+  /** Brand edits to the plan's foods, keyed by `domain/foods.ts` food key. */
+  foods: Record<string, FoodEdit>;
+  /** Foods added by hand, in the order they were added. */
+  customFoods: CustomFood[];
 }
 
 export interface PersistedState {
@@ -153,6 +180,14 @@ export interface SwapTarget {
   date: string;
 }
 
+/** What the food editor in Setup is open on: an existing food, or a new one. */
+export interface FoodTarget {
+  /** Food key being edited; null when adding a food to `g`. */
+  key: string | null;
+  /** Swap group a new food joins. */
+  g?: SwapGroupId;
+}
+
 /** The manual-entry form on a flex day. */
 export interface ManualInput {
   n: string;
@@ -167,6 +202,7 @@ export interface UiState {
   /** Which day the Today screen is showing. */
   date: string;
   swap: SwapTarget | null;
+  food: FoodTarget | null;
   /** 14-day block index on the Log screen. */
   block: number;
   waistOn: boolean;

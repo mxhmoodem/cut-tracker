@@ -1,5 +1,13 @@
+import { useEffect, useState } from 'react';
 import { useApp } from '../state/store';
 import { C, FONT } from '../theme';
+
+/**
+ * How long an unsettled state has to persist before it is worth a badge. A push
+ * that lands in a few hundred milliseconds is not news, and a badge that blinks
+ * on every edit reads as something being wrong.
+ */
+const QUIET_MS = 1_200;
 
 /**
  * Sync state, shown only when it is not the boring case.
@@ -10,16 +18,27 @@ import { C, FONT } from '../theme';
 export function SyncBadge() {
   const { sync, syncNow } = useApp();
 
-  if (sync.phase === 'local') return null;
-  if (sync.phase === 'idle' && sync.pending === 0) return null;
+  const settled = sync.phase === 'local' || (sync.phase === 'idle' && sync.pending === 0);
+  const failed = sync.phase === 'error';
+  const [show, setShow] = useState(false);
+
+  // Deliberately keyed on the transition rather than on `sync` itself: phase and
+  // pending churn while unsettled, and restarting the timer on each change would
+  // keep a genuinely stuck outbox permanently hidden.
+  useEffect(() => {
+    if (settled) { setShow(false); return; }
+    if (failed) { setShow(true); return; }
+    const id = window.setTimeout(() => setShow(true), QUIET_MS);
+    return () => window.clearTimeout(id);
+  }, [settled, failed]);
+
+  if (settled || !show) return null;
 
   const label =
     sync.phase === 'syncing' ? 'Syncing…'
       : sync.phase === 'offline' ? (sync.pending ? `Offline · ${sync.pending} saved here` : 'Offline')
         : sync.phase === 'error' ? 'Sync failed · tap to retry'
           : `${sync.pending} to sync`;
-
-  const failed = sync.phase === 'error';
 
   return (
     <button
