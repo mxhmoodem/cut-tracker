@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+<script src="./image-slot.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#E7E2DA;-webkit-font-smoothing:antialiased}
+input,button{font:inherit;color:inherit}
+input{-webkit-appearance:none;appearance:none}
+input::placeholder{color:#B5AFA6}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+a{color:#1A1917;text-decoration:none}
+a:hover{color:#000000}
+::selection{background:#1A1917;color:#FBF9F6}
+[data-scroll]::-webkit-scrollbar{width:0;height:0}
+@keyframes cutDraw{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes cutFade{from{opacity:0}to{opacity:1}}
+@keyframes cutRise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){[data-anim] *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+
+<div data-anim="app" style="width:100%;max-width:430px;margin:0 auto;height:100dvh;min-height:620px;display:flex;flex-direction:column;position:relative;overflow:hidden;background:#F7F4EF;color:#1A1917;font-family:'IBM Plex Sans',system-ui,sans-serif">
+
+<div data-scroll="1" style="flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none">
+
+<sc-if value="{{ onToday }}" hint-placeholder-val="{{ true }}">
+<section data-screen-label="Today" style="display:flex;flex-direction:column;gap:12px;padding:0 16px 20px">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:16px">
+    <div style="font-size:11.5px;font-weight:500;color:#8F8A81">{{ dateLine }}</div>
+    <div style="display:flex;gap:6px">
+      <button onClick="{{ prevDay }}" aria-label="Previous day" style="width:44px;height:44px;display:grid;place-items:center;background:#FFFFFF;border:1px solid #E9E3DA;border-radius:13px;color:#6E6A63;font-size:15px;cursor:pointer" style-hover="border-color:#CFC8BE;color:#1A1917" style-focus="outline:2px solid #1A1917;outline-offset:2px">&#8249;</button>
+      <button onClick="{{ nextDay }}" aria-label="Next day" style="width:44px;height:44px;display:grid;place-items:center;background:#FFFFFF;border:1px solid #E9E3DA;border-radius:13px;color:{{ nextFg }};font-size:15px;cursor:pointer" style-hover="border-color:#CFC8BE" style-focus="outline:2px solid #1A1917;outline-offset:2px">&#8250;</button>
+    </div>
+  </div>
+
+  <div style="display:flex;align-items:center;gap:16px;padding:2px 2px 4px">
+    <div style="font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:74px;line-height:.8;letter-spacing:-.05em">{{ letter }}</div>
+    <div style="flex:1;min-width:0">
+      <div style="display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:12px;background:#EDE7DD;font-size:11px;font-weight:600;color:#5C5850">{{ tplTitle }}</div>
+      <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:19px;font-weight:600;letter-spacing:-.015em;margin-top:7px">{{ tplSub }}</div>
+      <div style="font-size:11.5px;color:#8F8A81;margin-top:3px;font-variant-numeric:tabular-nums">{{ tplMeta }}</div>
+    </div>
+  </div>
+
+  <div style="background:#FFFFFF;border-radius:18px;box-shadow:0 1px 2px rgba(26,25,23,.05),0 14px 30px -22px rgba(26,25,23,.4)">
+    <div style="display:grid;grid-template-columns:1fr 1fr">
+      <div style="padding:16px 14px 16px 18px">
+        <div style="font-size:11px;font-weight:500;color:#918C83">kcal left</div>
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:46px;line-height:1;font-weight:500;letter-spacing:-.05em;font-variant-numeric:tabular-nums;margin-top:10px">{{ kcalLeft }}</div>
+        <div style="font-size:11px;color:#918C83;margin-top:8px;font-variant-numeric:tabular-nums">{{ kcalSub }}</div>
+      </div>
+      <div style="padding:16px 18px 16px 14px;border-left:1px solid #F0EBE3">
+        <div style="font-size:11px;font-weight:500;color:#918C83">protein left</div>
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:46px;line-height:1;font-weight:500;letter-spacing:-.05em;font-variant-numeric:tabular-nums;margin-top:10px">{{ pLeft }}<span style="font-size:19px;letter-spacing:0;color:#B5AFA6">g</span></div>
+        <div style="font-size:11px;color:#918C83;margin-top:8px;font-variant-numeric:tabular-nums">{{ pSub }}</div>
+      </div>
+    </div>
+    <div style="border-top:1px solid #F0EBE3;padding:16px 18px 18px;display:flex;flex-direction:column;gap:11px">
+      <sc-for list="{{ bars }}" as="b" hint-placeholder-count="4">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="width:32px;font-size:11px;color:#918C83">{{ b.k }}</div>
+          <div style="flex:1;height:8px;background:#F0EBE3;border-radius:4px;position:relative;overflow:hidden">
+            <div style="position:absolute;left:0;top:0;bottom:0;background:#1A1917;border-radius:4px;width:{{ b.pct }};transition:width .55s cubic-bezier(.2,.75,.2,1)"></div>
+            <div style="position:absolute;top:0;bottom:0;width:2px;background:#FFFFFF;opacity:.85;left:{{ b.mark }}"></div>
+          </div>
+          <div style="width:84px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:11px;font-variant-numeric:tabular-nums;color:#6E6A63">{{ b.txt }}</div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <sc-if value="{{ showStrength }}" hint-placeholder-val="{{ false }}">
+    <div style="background:#FFFFFF;border-radius:18px;padding:16px 18px 18px;box-shadow:0 1px 2px rgba(26,25,23,.05),0 14px 30px -22px rgba(26,25,23,.4)">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
+        <div style="font-size:11px;font-weight:500;color:#918C83">Session</div>
+        <div style="font-size:11px;color:#B5AFA6">{{ strengthMeta }}</div>
+      </div>
+      <div style="margin-top:10px;font-size:14px;font-weight:500">Reps held at the same load?</div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button onClick="{{ setHeld }}" style="flex:1;height:46px;border-radius:13px;border:1px solid {{ heldBd }};background:{{ heldBg }};color:{{ heldFg }};font-size:13px;font-weight:600;cursor:pointer;transition:background .18s" style-focus="outline:2px solid #1A1917;outline-offset:2px">Held</button>
+        <button onClick="{{ setLost }}" style="flex:1;height:46px;border-radius:13px;border:1px solid {{ lostBd }};background:{{ lostBg }};color:{{ lostFg }};font-size:13px;font-weight:600;cursor:pointer;transition:background .18s" style-focus="outline:2px solid #1A1917;outline-offset:2px">Lost</button>
+      </div>
+      <sc-if value="{{ strengthFlag }}" hint-placeholder-val="{{ false }}">
+        <div style="margin-top:14px;background:#F4EFE7;border-radius:14px;padding:13px 14px">
+          <div style="font-size:12px;font-weight:600">Three sessions of lost reps</div>
+          <div style="margin-top:5px;font-size:12.5px;line-height:1.5;color:#6E6A63;text-wrap:pretty">Add 150 kcal of carbs. Lost reps are a fuel readout, not a reason to train harder.</div>
+        </div>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ hasTemplate }}" hint-placeholder-val="{{ true }}">
+  <div style="background:#FFFFFF;border-radius:18px;overflow:hidden;box-shadow:0 1px 2px rgba(26,25,23,.05),0 14px 30px -22px rgba(26,25,23,.4)">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;padding:16px 18px 12px">
+      <div style="font-size:11px;font-weight:500;color:#918C83">Meals</div>
+      <div style="font-size:11px;color:#B5AFA6;font-variant-numeric:tabular-nums">{{ mealMeta }}</div>
+    </div>
+    <sc-for list="{{ meals }}" as="m" hint-placeholder-count="5">
+      <div style="border-top:1px solid #F3EEE7;padding:12px 18px 14px 12px;background:{{ m.bg }};transition:background .2s">
+        <div style="display:flex;gap:8px;align-items:flex-start">
+          <button onClick="{{ m.toggle }}" aria-pressed="{{ m.ap }}" aria-label="{{ m.aria }}" style="flex:0 0 auto;width:44px;height:44px;margin-top:-6px;display:grid;place-items:center;background:transparent;border:0;cursor:pointer;border-radius:14px" style-focus="outline:2px solid #1A1917;outline-offset:-3px">
+            <span style="width:24px;height:24px;border-radius:50%;border:1.5px solid {{ m.tickBd }};background:{{ m.tickBg }};display:grid;place-items:center;color:#FFFFFF;font-size:12px;line-height:1;transition:background .2s,border-color .2s">{{ m.tick }}</span>
+          </button>
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline">
+              <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:16px;font-weight:600;letter-spacing:-.012em;color:{{ m.fg }}">{{ m.slot }}</div>
+              <div style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;font-variant-numeric:tabular-nums;color:{{ m.fg2 }}">{{ m.kcal }}</div>
+            </div>
+            <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-top:3px">
+              <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#A8A29A;font-variant-numeric:tabular-nums">{{ m.macro }}</div>
+              <div style="font-size:11px;color:#B5AFA6">{{ m.note }}</div>
+            </div>
+            <div style="margin-top:6px">
+              <sc-for list="{{ m.comps }}" as="c" hint-placeholder-count="3">
+                <div>
+                  <sc-if value="{{ c.sw }}" hint-placeholder-val="{{ true }}">
+                    <button onClick="{{ c.open }}" aria-label="{{ c.aria }}" style="display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:9px 10px 9px 0;background:transparent;border:0;border-bottom:1px solid #F5F1EB;text-align:left;cursor:pointer;border-radius:8px" style-hover="background:#FAF7F2" style-focus="outline:2px solid #1A1917;outline-offset:-2px">
+                      <span style="flex:1;font-size:13px;color:#4A463F">{{ c.name }}</span>
+                      <span style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:#918C83;font-variant-numeric:tabular-nums">{{ c.amt }}</span>
+                      <span style="width:22px;height:22px;border-radius:50%;background:#F1ECE4;display:grid;place-items:center;font-size:11px;color:#6E6A63">&#8646;</span>
+                    </button>
+                  </sc-if>
+                  <sc-if value="{{ c.plain }}" hint-placeholder-val="{{ false }}">
+                    <div style="display:flex;align-items:center;gap:10px;min-height:34px;padding:4px 32px 4px 0;border-bottom:1px solid #F7F4EF">
+                      <span style="flex:1;font-size:13px;color:#8F8A81">{{ c.name }}</span>
+                      <span style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:#A8A29A;font-variant-numeric:tabular-nums">{{ c.amt }}</span>
+                    </div>
+                  </sc-if>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{ isFlexDay }}" hint-placeholder-val="{{ false }}">
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <div style="background:#F1ECE4;border-radius:14px;padding:13px 16px;font-size:12.5px;line-height:1.5;color:#5C5850;text-wrap:pretty">Flex day. Same macros, your food. Log what you eat as you go.</div>
+    <div style="background:#FFFFFF;border-radius:18px;overflow:hidden;box-shadow:0 1px 2px rgba(26,25,23,.05),0 14px 30px -22px rgba(26,25,23,.4)">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;padding:16px 18px 12px">
+        <div style="font-size:11px;font-weight:500;color:#918C83">Entries</div>
+        <div style="font-size:11px;color:#B5AFA6;font-variant-numeric:tabular-nums">{{ manualMeta }}</div>
+      </div>
+      <sc-for list="{{ manualRows }}" as="e" hint-placeholder-count="3">
+        <div style="display:flex;align-items:center;gap:10px;border-top:1px solid #F3EEE7;padding:9px 10px 9px 18px">
+          <div style="flex:1;min-width:0">
+            <div style="font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ e.name }}</div>
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#A8A29A;margin-top:3px;font-variant-numeric:tabular-nums">{{ e.macro }}</div>
+          </div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;font-variant-numeric:tabular-nums;color:#6E6A63">{{ e.kcal }}</div>
+          <button onClick="{{ e.del }}" aria-label="Delete entry" style="width:44px;height:44px;background:transparent;border:0;color:#B5AFA6;font-size:15px;cursor:pointer;border-radius:12px" style-hover="color:#1A1917;background:#F7F4EF" style-focus="outline:2px solid #1A1917;outline-offset:-3px">&#215;</button>
+        </div>
+      </sc-for>
+      <div style="border-top:1px solid #F3EEE7;padding:14px 18px 18px;display:flex;flex-direction:column;gap:8px">
+        <input value="{{ mName }}" onInput="{{ onMName }}" placeholder="What you ate" aria-label="Entry name" style="height:46px;background:#FAF8F4;border:1px solid #EDE7DE;border-radius:13px;padding:0 14px;font-size:13.5px;color:#1A1917;outline:none" style-focus="border-color:#1A1917;background:#FFFFFF" />
+        <div style="display:flex;gap:6px">
+          <input value="{{ mK }}" onInput="{{ onMK }}" inputMode="numeric" placeholder="kcal" aria-label="Kcal" style="flex:1;min-width:0;height:46px;background:#FAF8F4;border:1px solid #EDE7DE;border-radius:13px;padding:0 8px;font-family:'IBM Plex Mono',monospace;font-size:13px;text-align:center;font-variant-numeric:tabular-nums;color:#1A1917;outline:none" style-focus="border-color:#1A1917;background:#FFFFFF" />
+          <input value="{{ mP }}" onInput="{{ onMP }}" inputMode="numeric" placeholder="P" aria-label="Protein" style="flex:1;min-width:0;height:46px;background:#FAF8F4;border:1px solid #EDE7DE;border-radius:13px;padding:0 8px;font-family:'IBM Plex Mono',monospace;font-size:13px;text-align:center;font-variant-numeric:tabular-nums;color:#1A1917;outline:none" style-focus="border-color:#1A1917;background:#FFFFFF" />
+          <input value="{{ mF }}" onInput="{{ onMF }}" inputMode="numeric" placeholder="F" aria-label="Fat" style="flex:1;min-width:0;height:46px;background:#FAF8F4;border:1px solid #EDE7DE;border-radius:13px;padding:0 8px;font-family:'IBM Plex Mono',monospace;font-size:13px;text-align:center;font-variant-numeric:tabular-nums;color:#1A1917;outline:none" style-focus="border-color:#1A1917;background:#FFFFFF" />
+          <input value="{{ mC }}" onInput="{{ onMC }}" inputMode="numeric" placeholder="C" aria-label="Carbs" style="flex:1;min-width:0;height:46px;background:#FAF8F4;border:1px solid #EDE7DE;border-radius:13px;padding:0 8px;font-family:'IBM Plex Mono',monospace;font-size:13px;text-align:center;font-variant-numeric:tabular-nums;color:#1A1917;outline:none" style-focus="border-color:#1A1917;background:#FFFFFF" />
+        </div>
+        <button onClick="{{ addManual }}" style="height:48px;background:#1A1917;color:#FBF9F6;border:0;border-radius:14px;font-size:13.5px;font-weight:600;cursor:pointer" style-hover="background:#000000" style-focus="outline:2px solid #1A1917;outline-offset:2px">Add entry</button>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+
+  <div style="background:#FFFFFF;border-radius:18px;padding:16px 18px 18px;box-shadow:0 1px 2px rgba(26,25,23,.05),0 14px 30px -22px rgba(26,25,23,.4)">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <div style="font-size:11px;font-weight:500;color:#918C83">Steps</div>
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#6E6A63;font-variant-numeric:tabular-nums">{{ stepsTxt }}</div>
+    </div>
+    <div style="margin-top:11px;height:8px;background:#F0EBE3;border-radius:4px;position:relative;overflow:hidden">
+      <div style="position:absolute;left:0;top:0;bottom:0;background:#B5AFA6;border-radius:4px;width:{{ stepsPct }};transition:width .55s cubic-bezier(.2,.75,.2,1)"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:13px">
+      <input value="{{ stepsIn }}" onInput="{{ onSteps }}" inputMode="numeric" placeholder="{{ stepsPh }}" aria-label="Steps today" style="flex:1;height:46px;background:#FAF8F4;border:1px solid #EDE7DE;border-radius:13px;padding:0 14px;font-family:'IBM Plex Mono',monospace;font-size:14px;font-variant-numeric:tabular-nums;color:#1A1917;outline:none" style-focus="border-color:#1A1917;background:#FFFFFF" />
+      <button onClick="{{ saveSteps }}" style="height:46px;padding:0 20px;background:#F1ECE4;border:0;border-radius:13px;color:#1A1917;font-size:13px;font-weight:600;cursor:pointer" style-hover="background:#E7E1D7" style-focus="outline:2px solid #1A1917;outline-offset:2px">Set</button>
+    </div>
+  </div>
+</section>
+</sc-if>
+
+<sc-if value="{{ onWeigh }}" hint-placeholder-val="{{ false }}">
+<section data-screen-label="Weigh-in" style="display:flex;flex-direction:column;gap:12px;padding:0 16px 20px">
+  <div style="padding-top:18px">
+    <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:24px;font-weight:600;letter-spacing:-.02em">Weigh-in</div>
+    <div style="font-size:12.5px;color:#8F8A81;margin-top:4px;text-wrap:pretty">First thing, after the bathroom, before food or water.</div>
+  </div>
+
+  <div style="background:#FFFFFF;border-radius:18px;padding:18px 16px 16px;box-shadow:0 1px 2px rgba(26,25,23,.05),0 14px 30px -22px rgba(26,25,23,.4)">
+    <div style="display:flex;align-items:flex-end;gap:14px;padding:0 2px">
+      <div>
+        <div style="display:flex;align-items:center;gap:7px">
+          <span style="width:16px;height:3px;border-radius:2px;background:{{ signal }}"></span>
+          <span style="font-size:11px;font-weight:500;color:#6E6A63">7-day average</span>
+        </div>
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:52px;line-height:.98;font-weight:500;letter-spacing:-.05em;font-variant-numeric:tabular-nums;margin-top:9px">{{ avgTxt }}</div>
+      </div>
+      <div style="flex:1;padding-bottom:6px;font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums">
+        <div style="font-size:11.5px;color:#4A463F">{{ deltaTxt }}</div>
+        <div style="font-size:11.5px;color:#918C83;margin-top:5px">{{ rateTxt }}</div>
+        <div style="font-size:11px;color:#B5AFA6;margin-top:5px">{{ provTxt }}</div>
+      </div>
+    </div>
+
+    <div style="margin-top:14px">{{ chart }}</div>
+
+    <div style="margin-top:12px;display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:6px"><span style="width:6px;height:6px;border-radius:50%;background:#BBB4AA"></span><span style="font-size:11px;color:#918C83">Daily &#183; noise</span></div>
+      <div style="display:flex;align-items:center;gap:6px"><span style="width:16px;height:3px;border-radius:2px;background:{{ signal }}"></span><span style="font-size:11px;color:#4A463F">7-day mean &#183; signal</span></div>
+      <button onClick="{{ toggleWaist }}" style="margin-left:auto;height:44px;padding:0 14px;background:{{ waistBg }};border:1px solid {{ waistBd }};border-radius:13px;color:{{ waistFg }};font-size:12px;font-weight:500;cursor:pointer" style-focus="outline:2px solid #1A1917;outline-offset:2px">{{ waistToggle }}</button>
+    </div>
+  </div>
+
+  <div style="background:#F1ECE4;border-radius:14px;padding:14px 16px;font-size:12.5px;line-height:1.55;color:#5C5850;text-wrap:pretty">{{ waterNote }}</div>
+
+  <div style="background:#FFFFFF;border-radius:18px;padding:16px 18px 18px;box-shadow:0 1px 2px rgba(26,25,23,.05),0 14px 30px -22px rgba(26,25,23,.4)">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
+      <div style="font-size:11px;font-weight:500;color:#918C83">{{ entryLabel }}</div>
+      <div style="font-size:11px;color:#B5AFA6">{{ entryMeta }}</div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:13px">
+      <button onClick="{{ dec }}" aria-label="Down 0.1" style="width:54px;height:60px;background:#FAF8F4;border:1px solid #EDE7DE;border-radius:15px;color:#6E6A63;font-size:19px;cursor:pointer" style-hover="border-color:#CFC8BE;color:#1A1917" style-focus="outline:2px solid #1A1917;outline-offset:2px">&#8722;</button>
+      <input value="{{ wIn }}" onInput="{{ onW }}" inputMode="decimal" placeholder="{{ wPh }}" aria-label="Morning weight" style="flex:1;min-width:0;height:60px;text-align:center;background:#FAF8F4;border:1px solid #EDE7DE;border-radius:15px;font-family:'IBM Plex Mono',monospace;font-size:27px;font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:#1A1917;outline:none" style-focus="border-color:#1A1917;background:#FFFFFF" />
+      <button onClick="{{ inc }}" aria-label="Up 0.1" style="width:54px;height:60px;background:#FAF8F4;border:1px solid #EDE7DE;border-radius:15px;color:#6E6A63;font-size:19px;cursor:pointer" style-hover="border-color:#CFC8BE;color:#1A1917" style-focus="outline:2px solid #1A1917;outline-offset:2px">+</button>
+    </div>
+    <button onClick="{{ logWeight }}" style="width:100%;height:52px;margin-top:10px;background:#1A1917;color:#FBF9F6;border:0;border-radius:15px;font-size:14px;font-weight:600;cursor:pointer" style-hover="background:#000000" style-focus="outline:2px solid #1A1917;outline-offset:2px">{{ logLabel }}</button>
+
+    <div style="margin-top:18px;padding-top:16px;border-top:1px solid #F3EEE7">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
+        <div style="font-size:11px;font-weight:500;color:#918C83">Waist, at navel</div>
+        <div style="font-size:11px;color:#B5AFA6;font-variant-numeric:tabular-nums">{{ waistMeta }}</div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <input value="{{ waistIn }}" onInput="{{ onWaist }}" inputMode="decimal" placeholder="{{ waistPh }}" aria-label="Waist measurement" style="flex:1;min-width:0;height:48px;background:#FAF8F4;border:1px solid #EDE7DE;border-radius:13px;padding:0 14px;font-family:'IBM Plex Mono',monospace;font-size:15px;font-variant-numeric:tabular-nums;color:#1A1917;outline:none" style-focus="border-color:#1A1917;background:#FFFFFF" />
+        <button onClick="{{ logWaist }}" style="height:48px;padding:0 20px;background:#F1ECE4;border:0;border-radius:13px;color:#1A1917;font-size:13px;font-weight:600;cursor:pointer" style-hover="background:#E7E1D7" style-focus="outline:2px solid #1A1917;outline-offset:2px">Log</button>
+      </div>
+    </div>
+  </div>
+</section>
+</sc-if>
+
+<sc-if value="{{ onProgress }}" hint-placeholder-val="{{ false }}">
+<section data-screen-label="Progress" style="display:flex;flex-direction:column;gap:12px;padding:0 16px 20px">
+  <div style="padding-top:18px;display:flex;align-items:flex-end;gap:14px">
+    <div style="flex:1">
+      <div style="font-size:11.5px;color:#8F8A81">Progress &#183; {{ dayCount }}</div>
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:54px;line-height:.98;font-weight:500;letter-spacing:-.05em;font-variant-numeric:tabular-nums;margin-top:8px">{{ trendW }}</div>
+      <div style="font-size:11.5px;color:#918C83;margin-top:6px">Trend weight, {{ unitLabel }}</div>
+    </div>
+    <div style="text-align:right;padding-bottom:4px">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:26px;line-height:1;font-weight:500;letter-spacing:-.03em;font-variant-numeric:tabular-nums">{{ lostTxt }}</div>
+      <div style="font-size:11.5px;color:#918C83;margin-top:7px">lost</div>
+    </div>
+  </div>
+
+  <div style="background:#FFFFFF;border-radius:18px;overflow:hidden;display:grid;grid-template-columns:1fr 1fr 1fr;box-shadow:0 1px 2px rgba(26,25,23,.05),0 14px 30px -22px rgba(26,25,23,.4)">
+    <sc-for list="{{ stats }}" as="s" hint-placeholder-count="6">
+      <div style="padding:14px 10px 15px 14px;border-right:1px solid #F3EEE7;border-bottom:1px solid #F3EEE7">
+        <div style="font-size:11px;color:#918C83;min-height:26px">{{ s.k }}</div>
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:20px;font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:4px">{{ s.v }}</div>
+        <div style="font-size:10.5px;color:#B5AFA6;margin-top:4px">{{ s.sub }}</div>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="background:#FFFFFF;border-radius:18px;box-shadow:0 1px 2px rgba(26,25,23,.05),0 14px 30px -22px rgba(26,25,23,.4)">
+    <div style="padding:15px 16px;border-bottom:1px solid #F3EEE7;display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <div style="font-size:11px;font-weight:500;color:#918C83">{{ cpLabel }}</div>
+      <div style="font-size:11px;background:#F1ECE4;padding:5px 10px;border-radius:11px;color:#5C5850">{{ cpChip }}</div>
+    </div>
+    <div style="padding:16px">
+      <div style="display:flex;align-items:flex-end;gap:12px">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:38px;line-height:.9;font-weight:500;letter-spacing:-.04em;font-variant-numeric:tabular-nums">{{ rateNum }}</div>
+        <div style="font-size:11.5px;color:#918C83;padding-bottom:3px;line-height:1.5">{{ unitLabel }} / week<br />expected {{ expectTxt }}</div>
+      </div>
+      <div style="position:relative;height:40px;margin-top:16px">
+        <div style="position:absolute;left:0;right:0;top:12px;height:6px;border-radius:3px;background:#F0EBE3"></div>
+        <div style="position:absolute;top:12px;height:6px;border-radius:3px;background:#DCD5C9;left:{{ zoneL }};width:{{ zoneW }}"></div>
+        <sc-for list="{{ ticks }}" as="t" hint-placeholder-count="5">
+          <div style="position:absolute;top:26px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:#B5AFA6;font-variant-numeric:tabular-nums;transform:translateX(-50%);left:{{ t.x }}">{{ t.l }}</div>
+        </sc-for>
+        <div style="position:absolute;top:4px;height:22px;width:3px;border-radius:2px;background:#1A1917;left:{{ needle }};transition:left .55s cubic-bezier(.2,.75,.2,1)"></div>
+      </div>
+      <div style="font-size:14.5px;font-weight:500;line-height:1.45;margin-top:14px;text-wrap:pretty">{{ cpVerdict }}</div>
+      <div style="font-size:12.5px;line-height:1.55;color:#8F8A81;margin-top:7px;text-wrap:pretty">{{ cpNote }}</div>
+    </div>
+  </div>
+
+  <div style="background:#FFFFFF;border-radius:18px;padding:16px 18px 18px;box-shadow:0 1px 2px rgba(26,25,23,.05),0 14px 30px -22px rgba(26,25,23,.4)">
+    <div style="font-size:11px;font-weight:500;color:#918C83">Projection to sub-15%</div>
+    <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:30px;font-weight:600;letter-spacing:-.025em;margin-top:9px">{{ projDate }}</div>
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:#6E6A63;margin-top:7px;font-variant-numeric:tabular-nums">{{ projSub }}</div>
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:#A8A29A;margin-top:5px;font-variant-numeric:tabular-nums">{{ projAlt }}</div>
+    <div style="margin-top:15px;padding-top:14px;border-top:1px solid #F3EEE7;display:flex;justify-content:space-between;gap:10px;align-items:baseline">
+      <div style="font-size:11.5px;color:#918C83">Week 8 refeed</div>
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:#4A463F;font-variant-numeric:tabular-nums">{{ refeed }}</div>
+    </div>
+  </div>
+
+  <div>
+    <div style="font-size:11px;font-weight:500;color:#918C83;padding:4px 2px 10px">Photos</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div>
+        <div style="position:relative;height:180px;border-radius:16px;overflow:hidden;background:#EDE7DD">
+          <image-slot id="cut-photo-day-1" shape="rect" placeholder="day 1"></image-slot>
+        </div>
+        <div style="font-size:11px;color:#918C83;margin-top:8px">Day 1 &#183; {{ photoA }}</div>
+      </div>
+      <div>
+        <div style="position:relative;height:180px;border-radius:16px;overflow:hidden;background:#EDE7DD">
+          <image-slot id="cut-photo-latest" shape="rect" placeholder="latest"></image-slot>
+        </div>
+        <div style="font-size:11px;color:#918C83;margin-top:8px">{{ photoB }}</div>
+      </div>
+    </div>
+  </div>
+</section>
+</sc-if>
+
+<sc-if value="{{ onLog }}" hint-placeholder-val="{{ false }}">
+<section data-screen-label="Log" style="display:flex;flex-direction:column;gap:12px;padding:0 16px 20px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:18px">
+    <div>
+      <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:22px;font-weight:600;letter-spacing:-.02em">{{ blockLabel }}</div>
+      <div style="font-size:11.5px;color:#8F8A81;margin-top:4px;font-variant-numeric:tabular-nums">{{ blockRange }}</div>
+    </div>
+    <div style="display:flex;gap:6px">
+      <button onClick="{{ prevBlock }}" aria-label="Previous block" style="width:44px;height:44px;display:grid;place-items:center;background:#FFFFFF;border:1px solid #E9E3DA;border-radius:13px;color:{{ pbFg }};font-size:15px;cursor:pointer" style-focus="outline:2px solid #1A1917;outline-offset:2px">&#8249;</button>
+      <button onClick="{{ nextBlock }}" aria-label="Next block" style="width:44px;height:44px;display:grid;place-items:center;background:#FFFFFF;border:1px solid #E9E3DA;border-radius:13px;color:#6E6A63;font-size:15px;cursor:pointer" style-focus="outline:2px solid #1A1917;outline-offset:2px">&#8250;</button>
+    </div>
+  </div>
+
+  <div style="background:#FFFFFF;border-radius:18px;overflow:hidden;display:grid;grid-template-columns:repeat(7,1fr);gap:1px;box-shadow:0 1px 2px rgba(26,25,23,.05),0 14px 30px -22px rgba(26,25,23,.4)">
+    <sc-for list="{{ cal }}" as="c" hint-placeholder-count="14">
+      <button onClick="{{ c.pick }}" aria-label="{{ c.aria }}" style="min-height:92px;background:{{ c.bg }};border:0;border-top:3px solid {{ c.top }};padding:9px 3px 10px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;transition:background .2s" style-focus="outline:2px solid #1A1917;outline-offset:-2px">
+        <span style="font-size:9.5px;color:#B5AFA6">{{ c.dow }}</span>
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;font-variant-numeric:tabular-nums;color:{{ c.dFg }}">{{ c.dm }}</span>
+        <span style="font-family:'Bricolage Grotesque',sans-serif;font-size:19px;font-weight:700;line-height:1;color:{{ c.lFg }}">{{ c.letter }}</span>
+        <span style="width:20px;height:4px;background:#F0EBE3;border-radius:2px;position:relative;overflow:hidden"><span style="position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:{{ c.adFg }};width:{{ c.ad }}"></span></span>
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;font-variant-numeric:tabular-nums;color:{{ c.wFg }}">{{ c.w }}</span>
+      </button>
+    </sc-for>
+  </div>
+
+  <div style="background:#FFFFFF;border-radius:18px;padding:16px 18px 18px;box-shadow:0 1px 2px rgba(26,25,23,.05),0 14px 30px -22px rgba(26,25,23,.4)">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <div style="font-size:11px;font-weight:500;color:#918C83">Steps</div>
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:#6E6A63;font-variant-numeric:tabular-nums">{{ stepMeta }}</div>
+    </div>
+    <div style="margin-top:13px;position:relative;height:62px;display:flex;align-items:flex-end;gap:3px">
+      <sc-for list="{{ stepBars }}" as="s" hint-placeholder-count="14">
+        <div style="flex:1;min-height:2px;height:{{ s.h }};background:{{ s.bg }};border-radius:3px"></div>
+      </sc-for>
+      <div style="position:absolute;left:0;right:0;bottom:{{ stepLine }};height:1px;background:#D9D2C7"></div>
+    </div>
+    <div style="font-size:11px;color:#B5AFA6;margin-top:9px;font-variant-numeric:tabular-nums">Target 14,000</div>
+  </div>
+
+  <sc-if value="{{ hasSel }}" hint-placeholder-val="{{ true }}">
+  <div style="background:#FFFFFF;border-radius:18px;overflow:hidden;box-shadow:0 1px 2px rgba(26,25,23,.05),0 14px 30px -22px rgba(26,25,23,.4)">
+    <div style="padding:15px 18px;border-bottom:1px solid #F3EEE7;display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+      <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:17px;font-weight:600;letter-spacing:-.015em">{{ selDate }}</div>
+      <div style="font-size:11px;color:#918C83">{{ selTpl }}</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr">
+      <sc-for list="{{ selStats }}" as="s" hint-placeholder-count="3">
+        <div style="padding:13px 14px 14px;border-right:1px solid #F3EEE7">
+          <div style="font-size:11px;color:#918C83">{{ s.k }}</div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:16px;font-weight:500;font-variant-numeric:tabular-nums;margin-top:5px">{{ s.v }}</div>
+        </div>
+      </sc-for>
+    </div>
+    <div style="border-top:1px solid #F3EEE7;padding:12px 18px 15px">
+      <sc-for list="{{ selMeals }}" as="m" hint-placeholder-count="5">
+        <div style="display:flex;align-items:center;gap:10px;min-height:27px">
+          <span style="width:11px;height:11px;border-radius:50%;border:1.5px solid {{ m.bd }};background:{{ m.bg }};flex:0 0 auto"></span>
+          <span style="flex:1;font-size:12.5px;color:{{ m.fg }}">{{ m.name }}</span>
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#B5AFA6;font-variant-numeric:tabular-nums">{{ m.kcal }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+  </sc-if>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:2px 2px 0">
+    <sc-for list="{{ blockStats }}" as="s" hint-placeholder-count="3">
+      <div>
+        <div style="font-size:11px;color:#918C83">{{ s.k }}</div>
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:18px;font-weight:500;font-variant-numeric:tabular-nums;margin-top:5px">{{ s.v }}</div>
+      </div>
+    </sc-for>
+  </div>
+</section>
+</sc-if>
+
+<sc-if value="{{ onSetup }}" hint-placeholder-val="{{ false }}">
+<section data-screen-label="Settings" style="display:flex;flex-direction:column;gap:12px;padding:0 16px 20px">
+  <div style="padding-top:18px;font-family:'Bricolage Grotesque',sans-serif;font-size:24px;font-weight:600;letter-spacing:-.02em">Setup</div>
+
+  <div style="background:#FFFFFF;border-radius:18px;overflow:hidden;box-shadow:0 1px 2px rgba(26,25,23,.05),0 14px 30px -22px rgba(26,25,23,.4)">
+    <div style="padding:15px 18px 12px;font-size:11px;font-weight:500;color:#918C83">Daily targets</div>
+    <sc-for list="{{ targetRows }}" as="t" hint-placeholder-count="4">
+      <div style="display:flex;align-items:center;gap:12px;padding:7px 18px;border-top:1px solid #F3EEE7">
+        <div style="flex:1;font-size:13.5px">{{ t.label }}</div>
+        <input value="{{ t.val }}" onInput="{{ t.set }}" inputMode="numeric" aria-label="{{ t.label }}" style="width:88px;height:44px;background:#FAF8F4;border:1px solid #EDE7DE;border-radius:12px;text-align:right;padding:0 12px;font-family:'IBM Plex Mono',monospace;font-size:14px;font-variant-numeric:tabular-nums;color:#1A1917;outline:none" style-focus="border-color:#1A1917;background:#FFFFFF" />
+        <div style="width:36px;font-size:11.5px;color:#B5AFA6">{{ t.unit }}</div>
+      </div>
+    </sc-for>
+    <div style="height:8px"></div>
+  </div>
+
+  <div style="background:#FFFFFF;border-radius:18px;overflow:hidden;box-shadow:0 1px 2px rgba(26,25,23,.05),0 14px 30px -22px rgba(26,25,23,.4)">
+    <div style="padding:15px 18px 12px;font-size:11px;font-weight:500;color:#918C83">Rotation</div>
+    <sc-for list="{{ rotRows }}" as="r" hint-placeholder-count="7">
+      <div style="display:flex;align-items:center;gap:10px;padding:6px 18px;border-top:1px solid #F3EEE7">
+        <div style="width:44px;font-size:12.5px;color:#6E6A63">{{ r.day }}</div>
+        <div style="flex:1;display:flex;gap:6px">
+          <button onClick="{{ r.setA }}" aria-label="{{ r.ariaA }}" style="flex:1;height:42px;border:1px solid {{ r.aBd }};background:{{ r.aBg }};color:{{ r.aFg }};border-radius:12px;font-family:'Bricolage Grotesque',sans-serif;font-size:14px;font-weight:700;cursor:pointer" style-focus="outline:2px solid #1A1917;outline-offset:2px">A</button>
+          <button onClick="{{ r.setB }}" aria-label="{{ r.ariaB }}" style="flex:1;height:42px;border:1px solid {{ r.bBd }};background:{{ r.bBg }};color:{{ r.bFg }};border-radius:12px;font-family:'Bricolage Grotesque',sans-serif;font-size:14px;font-weight:700;cursor:pointer" style-focus="outline:2px solid #1A1917;outline-offset:2px">B</button>
+          <button onClick="{{ r.setC }}" aria-label="{{ r.ariaC }}" style="flex:1;height:42px;border:1px solid {{ r.cBd }};background:{{ r.cBg }};color:{{ r.cFg }};border-radius:12px;font-family:'Bricolage Grotesque',sans-serif;font-size:14px;font-weight:700;cursor:pointer" style-focus="outline:2px solid #1A1917;outline-offset:2px">C</button>
+        </div>
+        <div style="width:28px;font-size:10.5px;color:#B5AFA6;text-align:right">{{ r.tag }}</div>
+      </div>
+    </sc-for>
+    <div style="height:8px"></div>
+  </div>
+
+  <div style="background:#FFFFFF;border-radius:18px;padding:15px 18px 18px;box-shadow:0 1px 2px rgba(26,25,23,.05),0 14px 30px -22px rgba(26,25,23,.4)">
+    <div style="font-size:11px;font-weight:500;color:#918C83">Latte default</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+      <sc-for list="{{ latteRows }}" as="l" hint-placeholder-count="4">
+        <button onClick="{{ l.set }}" style="height:56px;border:1px solid {{ l.bd }};background:{{ l.bg }};border-radius:14px;padding:0 14px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;cursor:pointer" style-focus="outline:2px solid #1A1917;outline-offset:2px">
+          <span style="font-size:12.5px;font-weight:500;color:{{ l.fg }}">{{ l.name }}</span>
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#A8A29A;font-variant-numeric:tabular-nums">{{ l.each }}</span>
+        </button>
+      </sc-for>
+    </div>
+    <div style="font-size:11px;font-weight:500;color:#918C83;margin-top:18px">Units</div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+      <div style="display:flex;gap:8px">
+        <button onClick="{{ setKg }}" style="flex:1;height:46px;border:1px solid {{ kgBd }};background:{{ kgBg }};color:{{ kgFg }};border-radius:13px;font-size:13px;font-weight:500;cursor:pointer" style-focus="outline:2px solid #1A1917;outline-offset:2px">Kilograms</button>
+        <button onClick="{{ setLb }}" style="flex:1;height:46px;border:1px solid {{ lbBd }};background:{{ lbBg }};color:{{ lbFg }};border-radius:13px;font-size:13px;font-weight:500;cursor:pointer" style-focus="outline:2px solid #1A1917;outline-offset:2px">Pounds</button>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button onClick="{{ setCm }}" style="flex:1;height:46px;border:1px solid {{ cmBd }};background:{{ cmBg }};color:{{ cmFg }};border-radius:13px;font-size:13px;font-weight:500;cursor:pointer" style-focus="outline:2px solid #1A1917;outline-offset:2px">Centimetres</button>
+        <button onClick="{{ setIn }}" style="flex:1;height:46px;border:1px solid {{ inBd }};background:{{ inBg }};color:{{ inFg }};border-radius:13px;font-size:13px;font-weight:500;cursor:pointer" style-focus="outline:2px solid #1A1917;outline-offset:2px">Inches</button>
+      </div>
+    </div>
+  </div>
+
+  <div style="background:#FFFFFF;border-radius:18px;overflow:hidden;box-shadow:0 1px 2px rgba(26,25,23,.05),0 14px 30px -22px rgba(26,25,23,.4)">
+    <div style="padding:15px 18px 12px;font-size:11px;font-weight:500;color:#918C83">Plan</div>
+    <sc-for list="{{ planRows }}" as="p" hint-placeholder-count="4">
+      <div style="display:flex;align-items:center;gap:12px;padding:7px 18px;border-top:1px solid #F3EEE7">
+        <div style="flex:1;font-size:13.5px">{{ p.label }}</div>
+        <input value="{{ p.val }}" onInput="{{ p.set }}" inputMode="decimal" aria-label="{{ p.label }}" style="width:88px;height:44px;background:#FAF8F4;border:1px solid #EDE7DE;border-radius:12px;text-align:right;padding:0 12px;font-family:'IBM Plex Mono',monospace;font-size:14px;font-variant-numeric:tabular-nums;color:#1A1917;outline:none" style-focus="border-color:#1A1917;background:#FFFFFF" />
+        <div style="width:36px;font-size:11.5px;color:#B5AFA6">{{ p.unit }}</div>
+      </div>
+    </sc-for>
+    <div style="height:8px"></div>
+  </div>
+
+  <button onClick="{{ reset }}" style="height:46px;background:transparent;border:1px solid #E4DED4;border-radius:13px;color:#918C83;font-size:12.5px;cursor:pointer" style-hover="border-color:#CFC8BE;color:#4A463F" style-focus="outline:2px solid #1A1917;outline-offset:2px">Reset to seeded history</button>
+</section>
+</sc-if>
+
+</div>
+
+<nav style="flex:0 0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:8px 8px 10px;background:#FFFFFF;border-top:1px solid #EDE7DE;box-shadow:0 -8px 24px -20px rgba(26,25,23,.5)">
+  <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5">
+    <button onClick="{{ t.go }}" aria-current="{{ t.cur }}" style="height:46px;background:{{ t.pill }};border:0;border-radius:14px;display:grid;place-items:center;cursor:pointer;color:{{ t.fg }};font-size:12px;font-weight:{{ t.fw }};transition:background .2s" style-focus="outline:2px solid #1A1917;outline-offset:-2px">{{ t.label }}</button>
+  </sc-for>
+</nav>
+
+<sc-if value="{{ swapOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;justify-content:flex-end">
+  <button onClick="{{ closeSwap }}" aria-label="Close swaps" style="position:absolute;inset:0;background:rgba(26,25,23,.42);border:0;cursor:pointer;animation:cutFade .16s ease-out"></button>
+  <div style="position:relative;background:#FFFFFF;border-radius:24px 24px 0 0;padding:8px 16px 20px;max-height:84%;overflow-y:auto;animation:cutRise .24s cubic-bezier(.2,.8,.2,1)">
+    <div style="width:38px;height:4px;border-radius:2px;background:#E4DED4;margin:0 auto 14px"></div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+      <div>
+        <div style="font-size:11px;font-weight:500;color:#918C83">{{ swapGroup }}</div>
+        <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:21px;font-weight:600;margin-top:6px;letter-spacing:-.02em">{{ swapCurrent }}</div>
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#918C83;margin-top:5px;font-variant-numeric:tabular-nums">{{ swapCurrentM }}</div>
+      </div>
+      <button onClick="{{ closeSwap }}" aria-label="Close" style="width:44px;height:44px;margin:-6px -8px 0 0;background:#F5F1EB;border:0;border-radius:14px;color:#6E6A63;font-size:15px;cursor:pointer" style-focus="outline:2px solid #1A1917;outline-offset:2px">&#215;</button>
+    </div>
+    <div style="margin-top:14px;display:flex;flex-direction:column;gap:8px">
+      <sc-for list="{{ swapOptions }}" as="o" hint-placeholder-count="4">
+        <button onClick="{{ o.pick }}" disabled="{{ o.off }}" aria-label="{{ o.aria }}" style="display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:11px 14px;background:{{ o.bg }};border:1px solid {{ o.bd }};border-radius:15px;text-align:left;cursor:{{ o.cursor }};opacity:{{ o.op }}" style-hover="border-color:#CFC8BE" style-focus="outline:2px solid #1A1917;outline-offset:2px">
+          <span style="flex:1;min-width:0">
+            <span style="display:block;font-size:13.5px;font-weight:500">{{ o.name }}</span>
+            <span style="display:block;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#918C83;margin-top:4px;font-variant-numeric:tabular-nums">{{ o.per }}</span>
+          </span>
+          <span style="text-align:right;flex:0 0 auto;font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums">
+            <span style="display:block;font-size:12.5px;color:{{ o.dFg }}">{{ o.delta }}</span>
+            <span style="display:block;font-size:10.5px;color:#B5AFA6;margin-top:4px">{{ o.sub }}</span>
+          </span>
+        </button>
+      </sc-for>
+    </div>
+    <div style="margin-top:14px;font-size:12px;line-height:1.5;color:#918C83;text-wrap:pretty">{{ swapNote }}</div>
+  </div>
+</div>
+</sc-if>
+
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844},&quot;signalColor&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#FF7A2F&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;options&quot;:[&quot;#FF7A2F&quot;,&quot;#E4572E&quot;,&quot;#2F6FED&quot;,&quot;#1F9E7A&quot;],&quot;section&quot;:&quot;Instrument&quot;},&quot;rawDotWeight&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:0.55,&quot;min&quot;:0.15,&quot;max&quot;:1,&quot;step&quot;:0.05,&quot;tsType&quot;:&quot;number&quot;,&quot;unit&quot;:&quot;opacity&quot;,&quot;section&quot;:&quot;Instrument&quot;},&quot;initialScreen&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;today&quot;,&quot;options&quot;:[&quot;today&quot;,&quot;weigh&quot;,&quot;progress&quot;,&quot;log&quot;,&quot;setup&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Instrument&quot;}}">
+class Component extends DCLogic {
+  static KEY = 'cutTracker.instrument.v2';
+  static TODAY = '2026-08-04';
+  static DOW = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  static MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  static MEM = {
+    carb: { name: 'Carb swap', members: [
+      { id:'rice', name:'Cooked rice', per:'100 g', m:[130,3,0,28] },
+      { id:'wrap', name:'Tortilla wrap', per:'1 wrap', m:[110,4,2,19] },
+      { id:'potato', name:'Boiled potato', per:'150 g', m:[117,2,0,26] },
+      { id:'sweet', name:'Sweet potato', per:'125 g', m:[108,2,0,25] },
+      { id:'weetabix', name:'Weetabix Protein', per:'2 biscuits', m:[145,7,2,23], cap:2 }
+    ]},
+    lean: { name: 'Lean protein swap', members: [
+      { id:'chicken', name:'Chicken breast', per:'150 g', m:[248,46,5,0] },
+      { id:'prawns', name:'Prawns', per:'150 g', m:[149,36,1,0] },
+      { id:'mince', name:'Beef mince, 5%', per:'125 g', m:[171,26,6,0] },
+      { id:'diced', name:'Diced lean beef', per:'150 g', m:[180,30,5,0] }
+    ]},
+    dairy: { name: 'Dairy protein swap', members: [
+      { id:'greek', name:'Greek yogurt, 0%', per:'200 g', m:[114,20,1,7] },
+      { id:'cottage', name:'Cottage cheese, low-fat', per:'250 g', m:[188,30,5,9] },
+      { id:'greekwhey', name:'Yogurt + 15 g whey', per:'215 g', m:[173,32,1,8] }
+    ]},
+    latte: { name: 'Latte milk', members: [
+      { id:'whole', name:'Whole milk', per:'2 \u00d7 182 kcal', m:[364,19,20,28] },
+      { id:'semi', name:'Semi-skimmed', per:'2 \u00d7 140 kcal', m:[280,20,10,28] },
+      { id:'skim', name:'Skimmed', per:'2 \u00d7 98 kcal', m:[196,20,1,28] },
+      { id:'black', name:'Americano, no milk', per:'2 \u00d7 5 kcal', m:[10,1,0,2] }
+    ]}
+  };
+
+  static T = {
+    A: { id:'A', kind:'Training', sub:'Higher carb', meals:[
+      { id:'a1', slot:'Breakfast', comps:[
+        { id:'a1e', name:'Whole eggs', amt:'3', m:[216,19,15,1] },
+        { id:'a1w', name:'Egg whites', amt:'100 g', m:[52,11,0,1] },
+        { id:'a1s', name:'Smoked salmon', amt:'70 g', m:[127,17,6,0] },
+        { id:'a1v', name:'Spinach & tomatoes', amt:'plate', m:[20,2,0,3] } ]},
+      { id:'a2', slot:'Lattes', note:'across the morning', comps:[ { id:'a2l', g:'latte', mem:'semi' } ]},
+      { id:'a3', slot:'Pre-lift', comps:[
+        { id:'a3p', g:'lean', mem:'chicken' },
+        { id:'a3c', g:'carb', mem:'rice', u:1.5 },
+        { id:'a3a', name:'Avocado', amt:'80 g', m:[128,2,12,7] },
+        { id:'a3s', name:'Large salad', amt:'bowl', m:[20,2,0,4] } ]},
+      { id:'a4', slot:'Post-lift', comps:[
+        { id:'a4p', g:'lean', mem:'mince' },
+        { id:'a4c', g:'carb', mem:'sweet', u:1.6 },
+        { id:'a4v', name:'Broccoli', amt:'200 g', m:[68,6,1,14] } ]},
+      { id:'a5', slot:'Evening', comps:[
+        { id:'a5d', g:'dairy', mem:'greek' },
+        { id:'a5b', name:'Berries', amt:'100 g', m:[45,1,0,10] } ]}
+    ]},
+    B: { id:'B', kind:'Rest', sub:'Lower carb, higher fat', meals:[
+      { id:'b1', slot:'Breakfast', comps:[
+        { id:'b1e', name:'Whole eggs', amt:'3', m:[216,19,15,1] },
+        { id:'b1w', name:'Egg whites', amt:'100 g', m:[52,11,0,1] },
+        { id:'b1c', g:'carb', mem:'wrap' },
+        { id:'b1v', name:'Peppers & spinach', amt:'plate', m:[20,1,0,4] } ]},
+      { id:'b2', slot:'Lattes', note:'across the morning', comps:[ { id:'b2l', g:'latte', mem:'semi' } ]},
+      { id:'b3', slot:'Lunch', comps:[
+        { id:'b3p', g:'lean', mem:'prawns', u:1.33 },
+        { id:'b3s', name:'Big salad', amt:'bowl', m:[30,2,0,6] },
+        { id:'b3a', name:'Avocado', amt:'80 g', m:[128,2,12,7] },
+        { id:'b3o', name:'Olive oil & lemon', amt:'10 g', m:[88,0,10,0] } ]},
+      { id:'b4', slot:'Dinner', comps:[
+        { id:'b4p', g:'lean', mem:'chicken' },
+        { id:'b4c', g:'carb', mem:'potato', u:1.33 },
+        { id:'b4v', name:'Green veg', amt:'200 g', m:[60,5,1,10] } ]},
+      { id:'b5', slot:'Evening', comps:[
+        { id:'b5d', g:'dairy', mem:'cottage' },
+        { id:'b5b', name:'Berries', amt:'100 g', m:[45,1,0,10] } ]}
+    ]},
+    C: { id:'C', kind:'Training', sub:'Wrap-based', meals:[
+      { id:'c1', slot:'Breakfast', comps:[
+        { id:'c1d', g:'dairy', mem:'greek' },
+        { id:'c1w', name:'Whey', amt:'25 g', m:[98,20,1,2] },
+        { id:'c1b', name:'Berries', amt:'100 g', m:[45,1,0,10] } ]},
+      { id:'c2', slot:'Lattes', note:'across the morning', comps:[ { id:'c2l', g:'latte', mem:'semi' } ]},
+      { id:'c3', slot:'Pre-lift', comps:[
+        { id:'c3c', g:'carb', mem:'wrap', u:2 },
+        { id:'c3p', g:'lean', mem:'chicken' },
+        { id:'c3s', name:'Salad', amt:'bowl', m:[10,1,0,2] },
+        { id:'c3a', name:'Avocado', amt:'60 g', m:[96,1,9,5] } ]},
+      { id:'c4', slot:'Post-lift', comps:[
+        { id:'c4p', g:'lean', mem:'diced' },
+        { id:'c4c', g:'carb', mem:'rice', u:1.5 },
+        { id:'c4v', name:'Broccoli', amt:'200 g', m:[68,6,1,14] } ]},
+      { id:'c5', slot:'Evening', comps:[
+        { id:'c5e', name:'Whole eggs', amt:'2', m:[144,13,10,1] },
+        { id:'c5s', name:'Smoked salmon', amt:'70 g', m:[127,17,6,0] },
+        { id:'c5v', name:'Spinach', amt:'handful', m:[15,1,0,2] } ]}
+    ]}
+  };
+
+  state = this.boot();
+
+  boot() {
+    const s = this.seed();
+    try {
+      const raw = window.localStorage.getItem(Component.KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p && p.days && typeof p.days === 'object') s.days = p.days;
+        if (p && Array.isArray(p.weighIns)) s.weighIns = p.weighIns.filter(function (w) { return w && w.date && typeof w.kg === 'number'; });
+        if (p && Array.isArray(p.measurements)) s.measurements = p.measurements;
+        if (p && p.settings && p.settings.targets && Array.isArray(p.settings.rotation)) s.settings = Object.assign(s.settings, p.settings);
+      }
+    } catch (e) {}
+    const P = this.props || {};
+    return Object.assign(s, {
+      screen: P.initialScreen || 'today', date: Component.TODAY, swap: null,
+      block: 0, waistOn: false, sel: Component.TODAY, wIn: '', waistIn: '',
+      mIn: { n:'', k:'', p:'', f:'', c:'' }
+    });
+  }
+
+  componentDidUpdate() { this.persist(); }
+
+  persist() {
+    try {
+      window.localStorage.setItem(Component.KEY, JSON.stringify({
+        days: this.state.days, weighIns: this.state.weighIns,
+        measurements: this.state.measurements, settings: this.state.settings
+      }));
+    } catch (e) {}
+  }
+
+  seed() {
+    const settings = {
+      targets: { kcal:1850, protein:180, fat:56, carbs:155 },
+      rotation: ['A','C','B','A','C','B','B'],
+      latteDefault: 'semi', units: 'kg', len: 'cm',
+      startWeight: 90, startBF: 24, goalBF: 15,
+      startDate: '2026-07-25', stepTarget: 14000
+    };
+    const rows = [
+      ['2026-07-25', 5, 12840, null],
+      ['2026-07-26', 0, 11200, null],
+      ['2026-07-27', 5, 14320, 'held'],
+      ['2026-07-28', 5, 15010, 'held'],
+      ['2026-07-29', 4, 13760, null],
+      ['2026-07-30', 5, 14480, 'lost'],
+      ['2026-07-31', 3, 11890, 'lost'],
+      ['2026-08-01', 5, 14120, null],
+      ['2026-08-02', 0, 12300, null],
+      ['2026-08-03', 5, 14900, 'lost'],
+      ['2026-08-04', 2, 6240, null]
+    ];
+    const flexA = [
+      ['Eggs, wrap, peppers', 398, 35, 17, 25],
+      ['Two lattes', 280, 20, 10, 28],
+      ['Prawn salad, avocado', 444, 52, 23, 13],
+      ['Chicken, potato, greens', 464, 54, 6, 45]
+    ];
+    const flexB = [
+      ['Yogurt, whey, berries', 257, 41, 2, 19],
+      ['Two lattes', 280, 20, 10, 28],
+      ['Chicken wrap, salad', 574, 56, 18, 45],
+      ['Sirloin, rice, broccoli', 443, 40, 6, 54],
+      ['Two eggs, smoked salmon', 286, 31, 16, 3]
+    ];
+    const days = {};
+    rows.forEach(function (r) {
+      const key = r[0];
+      const dow = (new Date(key + 'T00:00:00Z').getUTCDay() + 6) % 7;
+      const tid = settings.rotation[dow];
+      const d = { steps: r[2], strength: r[3], swaps: {}, done: [], manual: [] };
+      if (dow === 6) {
+        const src = key === '2026-07-26' ? flexA : flexB;
+        d.manual = src.map(function (e, i) {
+          return { id: key + '-' + i, name: e[0], m: [e[1], e[2], e[3], e[4]] };
+        });
+      } else {
+        d.done = Component.T[tid].meals.slice(0, r[1]).map(function (m) { return m.id; });
+      }
+      days[key] = d;
+    });
+    const w = [90.0, 89.6, 89.2, 89.0, 89.1, 88.9, 89.0, 88.8, 88.4, 88.1];
+    const weighIns = w.map(function (kg, i) {
+      const dt = new Date(Date.UTC(2026, 6, 25));
+      dt.setUTCDate(dt.getUTCDate() + i);
+      return { date: dt.toISOString().slice(0, 10), kg: kg };
+    });
+    return {
+      settings: settings, days: days, weighIns: weighIns,
+      measurements: [ { date:'2026-07-25', waistCm:92.0 }, { date:'2026-08-01', waistCm:90.8 } ]
+    };
+  }
+
+  /* ---- dates ---- */
+  dt(k) { const a = k.split('-'); return new Date(Date.UTC(+a[0], +a[1] - 1, +a[2])); }
+  ks(d) { return d.toISOString().slice(0, 10); }
+  add(k, n) { const d = this.dt(k); d.setUTCDate(d.getUTCDate() + n); return this.ks(d); }
+  diff(a, b) { return Math.round((this.dt(b) - this.dt(a)) / 86400000); }
+  dow(k) { return (this.dt(k).getUTCDay() + 6) % 7; }
+  fdate(k) { const d = this.dt(k); return d.getUTCDate() + ' ' + Component.MON[d.getUTCMonth()]; }
+  flong(k) { return Component.DOW[this.dow(k)] + ' ' + this.fdate(k); }
+  dayNum(k) { return this.diff(this.state.settings.startDate, k) + 1; }
+
+  /* ---- formatting ---- */
+  n(v) { const s = String(Math.abs(Math.round(v))).replace(/\B(?=(\d{3})+(?!\d))/g, ','); return (v < 0 ? '\u2212' : '') + s; }
+  sg(v, d) { const t = (Math.abs(v)).toFixed(d == null ? 1 : d); return (v < 0 ? '\u2212' : '+') + t; }
+  wt(kg) { return this.state.settings.units === 'lb' ? kg * 2.20462 : kg; }
+  toKg(v) { return this.state.settings.units === 'lb' ? v / 2.20462 : v; }
+  wu() { return this.state.settings.units === 'lb' ? 'lb' : 'kg'; }
+  ln(cm) { return this.state.settings.len === 'in' ? cm / 2.54 : cm; }
+  toCm(v) { return this.state.settings.len === 'in' ? v * 2.54 : v; }
+  lu() { return this.state.settings.len === 'in' ? 'in' : 'cm'; }
+
+  /* ---- plan resolution ---- */
+  tid(k) { return this.state.settings.rotation[this.dow(k)]; }
+  isFlex(k) { return this.dow(k) === 6; }
+  day(k) { return this.state.days[k] || { steps: 0, strength: null, swaps: {}, done: [], manual: [] }; }
+
+  scaleAmt(per, u) {
+    const m = /^([\d.]+)\s*(.*)$/.exec(per);
+    if (!m) return per;
+    let v = parseFloat(m[1]) * u;
+    v = v >= 10 ? Math.round(v) : Math.round(v * 10) / 10;
+    let unit = m[2];
+    if (v !== 1 && unit === 'wrap') unit = 'wraps';
+    return v + ' ' + unit;
+  }
+
+  rc(c, k) {
+    if (!c.g) return { id: c.id, name: c.name, amt: c.amt, m: c.m, sw: false };
+    const grp = Component.MEM[c.g];
+    const sw = this.day(k).swaps || {};
+    let id = sw[c.id];
+    if (!id) id = c.g === 'latte' ? this.state.settings.latteDefault : c.mem;
+    let mem = grp.members.filter(function (x) { return x.id === id; })[0];
+    if (!mem) mem = grp.members.filter(function (x) { return x.id === c.mem; })[0] || grp.members[0];
+    const u = c.u || 1;
+    return {
+      id: c.id, name: mem.name, amt: this.scaleAmt(mem.per, u), sw: true, g: c.g, u: u, memId: mem.id,
+      m: mem.m.map(function (v) { return Math.round(v * u); })
+    };
+  }
+
+  mealM(meal, k) {
+    const self = this;
+    return meal.comps.reduce(function (a, c) {
+      const r = self.rc(c, k);
+      return [a[0] + r.m[0], a[1] + r.m[1], a[2] + r.m[2], a[3] + r.m[3]];
+    }, [0, 0, 0, 0]);
+  }
+
+  sum(list) { return list.reduce(function (a, m) { return [a[0]+m[0], a[1]+m[1], a[2]+m[2], a[3]+m[3]]; }, [0,0,0,0]); }
+
+  consumed(k) {
+    const self = this, d = this.day(k);
+    if (this.isFlex(k)) return this.sum((d.manual || []).map(function (e) { return e.m; }));
+    const done = d.done || [];
+    return this.sum(Component.T[this.tid(k)].meals.filter(function (m) { return done.indexOf(m.id) >= 0; })
+      .map(function (m) { return self.mealM(m, k); }));
+  }
+
+  planned(k) {
+    const self = this, t = this.state.settings.targets;
+    if (this.isFlex(k)) return [t.kcal, t.protein, t.fat, t.carbs];
+    return this.sum(Component.T[this.tid(k)].meals.map(function (m) { return self.mealM(m, k); }));
+  }
+
+  weetUnits(k, skipId) {
+    const self = this;
+    if (this.isFlex(k)) return 0;
+    let n = 0;
+    Component.T[this.tid(k)].meals.forEach(function (m) {
+      m.comps.forEach(function (c) {
+        if (c.g !== 'carb' || c.id === skipId) return;
+        const r = self.rc(c, k);
+        if (r.memId === 'weetabix') n += r.u;
+      });
+    });
+    return n;
+  }
+
+  /* ---- trend maths ---- */
+  series() {
+    const w = this.state.weighIns.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    return w.map(function (e, i) {
+      const win = w.slice(Math.max(0, i - 6), i + 1);
+      const avg = win.reduce(function (a, x) { return a + x.kg; }, 0) / win.length;
+      return { date: e.date, kg: e.kg, avg: avg, prov: win.length < 7, n: win.length };
+    });
+  }
+
+  rate() {
+    const self = this;
+    const s = this.series().filter(function (p) { return !p.prov; });
+    if (s.length < 2) return null;
+    const xs = s.map(function (p) { return self.diff(s[0].date, p.date); });
+    const ys = s.map(function (p) { return p.avg; });
+    const n = xs.length;
+    let sx = 0, sy = 0, sxx = 0, sxy = 0;
+    for (let i = 0; i < n; i++) { sx += xs[i]; sy += ys[i]; sxx += xs[i] * xs[i]; sxy += xs[i] * ys[i]; }
+    const den = n * sxx - sx * sx;
+    if (!den) return null;
+    return -((n * sxy - sx * sy) / den) * 7;
+  }
+
+  blockStart(i) { return this.add(this.state.settings.startDate, i * 14); }
+  curBlock() { return Math.floor((this.dayNum(Component.TODAY) - 1) / 14); }
+
+  patchDay(k, fn) {
+    this.setState(function (st) {
+      const days = Object.assign({}, st.days);
+      const cur = Object.assign({ steps: 0, strength: null, swaps: {}, done: [], manual: [] }, days[k] || {});
+      days[k] = fn(cur);
+      return { days: days };
+    });
+  }
+
+  /* ---- chart ---- */
+  chartEl() {
+    const self = this;
+    const S = this.props.signalColor || '#FF7A2F';
+    let raw = this.props.rawDotWeight;
+    raw = raw == null ? 0.5 : Math.max(0.15, Math.min(1, raw));
+    const se = this.series();
+    if (!se.length) return null;
+    const bs = this.blockStart(this.curBlock());
+    const W = 358, H = 212, L = 4, R = 40, T = 16, B = 26;
+    const x = function (k) { return L + (self.diff(bs, k) / 13) * (W - L - R); };
+    const inW = se.filter(function (p) { const d = self.diff(bs, p.date); return d >= 0 && d <= 13; });
+    if (!inW.length) return null;
+    const vals = [];
+    inW.forEach(function (p) { vals.push(p.kg); vals.push(p.avg); });
+    let lo = Math.floor((Math.min.apply(null, vals) - 0.28) * 2) / 2;
+    let hi = Math.ceil((Math.max.apply(null, vals) + 0.28) * 2) / 2;
+    const y = function (v) { return T + (hi - v) / (hi - lo) * (H - T - B); };
+    const E = React.createElement, g = [];
+    const mono = "'IBM Plex Mono',monospace";
+
+    const bx = x(bs), bw = x(this.add(bs, 8)) - bx;
+    g.push(E('rect', { key:'band', x:bx, y:T, width:bw, height:H - T - B, rx:8, fill:'#F4EFE7' }));
+    g.push(E('text', { key:'bandlab', x:bx + 9, y:T + 13, fill:'#B0A99E', fontSize:9, fontFamily:mono }, 'water \u00b7 glycogen'));
+
+    for (let v = lo; v <= hi + 1e-6; v += 0.5) {
+      g.push(E('line', { key:'g' + v, x1:L, x2:W - R + 3, y1:y(v), y2:y(v), stroke:'#EDE8E0', strokeWidth:1 }));
+      g.push(E('text', { key:'gt' + v, x:W - R + 8, y:y(v) + 3.6, fill:'#A8A29A', fontSize:9.5, fontFamily:mono }, this.wt(v).toFixed(1)));
+    }
+
+    const cx = x(this.add(bs, 13));
+    g.push(E('line', { key:'cp', x1:cx, x2:cx, y1:T, y2:H - B, stroke:'#DDD6CB', strokeWidth:1, strokeDasharray:'2 4' }));
+    g.push(E('text', { key:'cpl', x:cx - 4, y:T + 13, fill:'#A8A29A', fontSize:9, textAnchor:'end', fontFamily:mono }, 'check'));
+
+    [1, 4, 7, 10, 14].forEach(function (d) {
+      g.push(E('text', { key:'x' + d, x:x(self.add(bs, d - 1)), y:H - 8, fill:'#A8A29A', fontSize:9.5, textAnchor:'middle', fontFamily:mono }, d));
+    });
+
+    inW.forEach(function (p) {
+      g.push(E('circle', { key:'d' + p.date, cx:x(p.date), cy:y(p.kg), r:2.8, fill:'#B4ACA1', opacity:raw }));
+    });
+
+    const path = function (pts) {
+      return pts.map(function (p, i) { return (i ? 'L' : 'M') + x(p.date).toFixed(1) + ' ' + y(p.avg).toFixed(1); }).join(' ');
+    };
+    const prov = inW.filter(function (p) { return p.prov; });
+    const full = inW.filter(function (p) { return !p.prov; });
+    if (prov.length > 1) {
+      g.push(E('path', { key:'prov', d:path(prov), fill:'none', stroke:S, strokeWidth:1.75, opacity:0.34,
+        strokeLinecap:'round', strokeLinejoin:'round', style:{ animation:'cutFade .8s ease-out' } }));
+    }
+    const bridge = prov.length && full.length ? [prov[prov.length - 1]].concat(full) : full;
+    if (bridge.length > 1) {
+      g.push(E('path', { key:'full', d:path(bridge), fill:'none', stroke:S, strokeWidth:3,
+        strokeLinecap:'round', strokeLinejoin:'round', pathLength:100,
+        style:{ strokeDasharray:100, animation:'cutDraw 1.15s cubic-bezier(.35,0,.2,1)' } }));
+    }
+    const last = inW[inW.length - 1];
+    g.push(E('line', { key:'lead', x1:x(last.date), x2:W - R + 3, y1:y(last.avg), y2:y(last.avg), stroke:S, strokeWidth:1, opacity:0.4, strokeDasharray:'2 4' }));
+    g.push(E('circle', { key:'end2', cx:x(last.date), cy:y(last.avg), r:8, fill:S, opacity:0.16 }));
+    g.push(E('circle', { key:'end', cx:x(last.date), cy:y(last.avg), r:4, fill:S, stroke:'#FFFFFF', strokeWidth:1.5 }));
+
+    if (this.state.waistOn) {
+      const ms = this.state.measurements.filter(function (m) { const d = self.diff(bs, m.date); return d >= 0 && d <= 13; });
+      if (ms.length) {
+        const wv = ms.map(function (m) { return m.waistCm; });
+        const wlo = Math.min.apply(null, wv) - 1.2, whi = Math.max.apply(null, wv) + 1.2;
+        const wy = function (v) { return T + (whi - v) / (whi - wlo) * (H - T - B); };
+        if (ms.length > 1) {
+          g.push(E('path', { key:'waist', fill:'none', stroke:'#8F8A81', strokeWidth:1.75, strokeDasharray:'5 4', strokeLinecap:'round',
+            d: ms.map(function (m, i) { return (i ? 'L' : 'M') + x(m.date).toFixed(1) + ' ' + wy(m.waistCm).toFixed(1); }).join(' ') }));
+        }
+        ms.forEach(function (m) {
+          g.push(E('rect', { key:'wq' + m.date, x:x(m.date) - 3, y:wy(m.waistCm) - 3, width:6, height:6, rx:1.5, fill:'#FFFFFF', stroke:'#6E6A63', strokeWidth:1.5 }));
+          g.push(E('text', { key:'wl' + m.date, x:x(m.date) + 8, y:wy(m.waistCm) + 3.4, fill:'#8F8A81', fontSize:9.5, fontFamily:mono }, self.ln(m.waistCm).toFixed(1)));
+        });
+      }
+    }
+
+    return E('svg', { viewBox:'0 0 ' + W + ' ' + H, width:'100%', style:{ display:'block', overflow:'visible' },
+      role:'img', 'aria-label':'Weight trend: daily readings as dots, seven-day rolling average as a line' }, g);
+  }
+
+  renderVals() {
+    const self = this, st = this.state, S = this.props.signalColor || '#FF7A2F';
+    const set = this.state.settings, T = set.targets;
+    const K = Component.TODAY;
+    const tabs = [['today','Today'],['weigh','Weight'],['progress','Progress'],['log','Log'],['setup','Setup']].map(function (t) {
+      const on = st.screen === t[0];
+      return { label: t[1], cur: on ? 'page' : 'false', fg: on ? '#FBF9F6' : '#918C83',
+        pill: on ? '#1A1917' : 'transparent', fw: on ? 600 : 500,
+        go: function () { self.setState({ screen: t[0], swap: null }); } };
+    });
+
+    const v = {
+      tabs: tabs, signal: S,
+      onToday: st.screen === 'today', onWeigh: st.screen === 'weigh',
+      onProgress: st.screen === 'progress', onLog: st.screen === 'log', onSetup: st.screen === 'setup',
+      unitLabel: this.wu()
+    };
+
+    /* ===== TODAY ===== */
+    const k = st.date, flex = this.isFlex(k), tpl = Component.T[this.tid(k)], d = this.day(k);
+    const con = this.consumed(k), plan = this.planned(k);
+    v.dateLine = (k === K ? 'Today, ' : '') + this.flong(k) + ' \u00b7 day ' + this.dayNum(k) + ' of 84';
+    v.letter = tpl.id;
+    v.tplTitle = flex ? 'Flex' : tpl.kind;
+    v.tplSub = flex ? 'Free choice' : tpl.sub;
+    v.tplMeta = flex ? this.n(T.kcal) + ' kcal budget' : this.n(plan[0]) + ' kcal planned';
+    v.nextFg = k === K ? '#D6D0C6' : '#6E6A63';
+    v.prevDay = function () { self.setState({ date: self.add(k, -1), swap: null }); };
+    v.nextDay = function () { if (k !== K) self.setState({ date: self.add(k, 1), swap: null }); };
+    v.kcalLeft = this.n(T.kcal - con[0]);
+    v.kcalSub = this.n(con[0]) + ' of ' + this.n(T.kcal) + ' eaten';
+    v.pLeft = Math.max(0, Math.round(T.protein - con[1]));
+    v.pSub = con[1] >= T.protein ? 'floor cleared, ' + Math.round(con[1]) + ' g' : Math.round(con[1]) + ' of ' + T.protein + ' g floor';
+    v.bars = [['kcal', con[0], T.kcal, plan[0], 0], ['pro', con[1], T.protein, plan[1], 1], ['fat', con[2], T.fat, plan[2], 2], ['carb', con[3], T.carbs, plan[3], 3]].map(function (b) {
+      const scale = Math.max(b[2], b[3], b[1]) || 1;
+      return { k: b[0], pct: (Math.min(1, b[1] / scale) * 100).toFixed(1) + '%', mark: (b[2] / scale * 100).toFixed(1) + '%',
+        txt: (b[4] === 0 ? self.n(b[1]) + ' / ' + self.n(b[2]) : Math.round(b[1]) + ' / ' + b[2] + ' g') };
+    });
+
+    v.hasTemplate = !flex;
+    v.isFlexDay = flex;
+    const done = d.done || [];
+    v.mealMeta = done.length + ' of ' + tpl.meals.length + ' ticked';
+    v.meals = tpl.meals.map(function (m) {
+      const on = done.indexOf(m.id) >= 0, mm = self.mealM(m, k);
+      return {
+        slot: m.slot, note: m.note || '', bg: on ? '#FBF9F5' : 'transparent',
+        fg: on ? '#A8A29A' : '#1A1917', fg2: on ? '#B5AFA6' : '#6E6A63',
+        tick: on ? '\u2713' : '', tickBg: on ? '#1A1917' : 'transparent', tickBd: on ? '#1A1917' : '#D6D0C6',
+        ap: on ? 'true' : 'false', aria: (on ? 'Untick ' : 'Tick ') + m.slot,
+        kcal: self.n(mm[0]) + ' kcal', macro: mm[1] + 'P \u00b7 ' + mm[2] + 'F \u00b7 ' + mm[3] + 'C',
+        toggle: function () {
+          self.patchDay(k, function (cur) {
+            const list = (cur.done || []).slice(), i = list.indexOf(m.id);
+            if (i >= 0) list.splice(i, 1); else list.push(m.id);
+            return Object.assign({}, cur, { done: list });
+          });
+        },
+        comps: m.comps.map(function (c) {
+          const r = self.rc(c, k);
+          return { name: r.name, amt: r.amt, sw: r.sw, plain: !r.sw,
+            aria: 'Swap ' + r.name,
+            open: function () { self.setState({ swap: { compId: c.id, mealId: m.id, date: k } }); } };
+        })
+      };
+    });
+
+    const man = d.manual || [];
+    v.manualMeta = man.length + ' logged \u00b7 ' + this.n(con[0]) + ' kcal';
+    v.manualRows = man.map(function (e) {
+      return { name: e.name, kcal: self.n(e.m[0]), macro: e.m[1] + 'P \u00b7 ' + e.m[2] + 'F \u00b7 ' + e.m[3] + 'C',
+        del: function () { self.patchDay(k, function (cur) {
+          return Object.assign({}, cur, { manual: (cur.manual || []).filter(function (x) { return x.id !== e.id; }) });
+        }); } };
+    });
+    v.mName = st.mIn.n; v.mK = st.mIn.k; v.mP = st.mIn.p; v.mF = st.mIn.f; v.mC = st.mIn.c;
+    const mset = function (key) { return function (ev) {
+      const val = ev.target.value;
+      self.setState(function (s) { const o = Object.assign({}, s.mIn); o[key] = val; return { mIn: o }; });
+    }; };
+    v.onMName = mset('n'); v.onMK = mset('k'); v.onMP = mset('p'); v.onMF = mset('f'); v.onMC = mset('c');
+    v.addManual = function () {
+      const i = st.mIn;
+      if (!i.n && !i.k) return;
+      const e = { id: k + '-' + Date.now(), name: i.n || 'Entry', m: [+i.k || 0, +i.p || 0, +i.f || 0, +i.c || 0] };
+      self.patchDay(k, function (cur) { return Object.assign({}, cur, { manual: (cur.manual || []).concat([e]) }); });
+      self.setState({ mIn: { n:'', k:'', p:'', f:'', c:'' } });
+    };
+
+    const training = !flex && tpl.kind === 'Training';
+    v.showStrength = training;
+    const sess = [];
+    Object.keys(st.days).sort().forEach(function (key) {
+      if (st.days[key] && st.days[key].strength) sess.push({ date: key, s: st.days[key].strength });
+    });
+    const last3 = sess.slice(-3);
+    v.strengthFlag = last3.length === 3 && last3.every(function (x) { return x.s === 'lost'; });
+    v.strengthMeta = sess.length ? 'last ' + Math.min(3, sess.length) + ': ' + last3.map(function (x) { return x.s; }).join(', ') : 'nothing logged yet';
+    const cs = d.strength;
+    v.heldBg = cs === 'held' ? '#1A1917' : '#FFFFFF'; v.heldFg = cs === 'held' ? '#FBF9F6' : '#6E6A63'; v.heldBd = cs === 'held' ? '#1A1917' : '#E4DED4';
+    v.lostBg = cs === 'lost' ? '#1A1917' : '#FFFFFF'; v.lostFg = cs === 'lost' ? '#FBF9F6' : '#6E6A63'; v.lostBd = cs === 'lost' ? '#1A1917' : '#E4DED4';
+    v.setHeld = function () { self.patchDay(k, function (c) { return Object.assign({}, c, { strength: c.strength === 'held' ? null : 'held' }); }); };
+    v.setLost = function () { self.patchDay(k, function (c) { return Object.assign({}, c, { strength: c.strength === 'lost' ? null : 'lost' }); }); };
+
+    v.stepsTxt = this.n(d.steps || 0) + ' / ' + this.n(set.stepTarget);
+    v.stepsPct = (Math.min(1, (d.steps || 0) / set.stepTarget) * 100).toFixed(1) + '%';
+    v.stepsIn = st.stepsIn == null ? '' : st.stepsIn;
+    v.stepsPh = String(d.steps || set.stepTarget);
+    v.onSteps = function (ev) { self.setState({ stepsIn: ev.target.value }); };
+    v.saveSteps = function () {
+      const raw = parseInt(String(st.stepsIn || '').replace(/[^\d]/g, ''), 10);
+      if (!isNaN(raw)) self.patchDay(k, function (c) { return Object.assign({}, c, { steps: raw }); });
+      self.setState({ stepsIn: '' });
+    };
+
+    /* ===== SWAP SHEET ===== */
+    v.swapOpen = !!st.swap;
+    if (st.swap) {
+      const sk = st.swap.date;
+      const meal = Component.T[this.tid(sk)].meals.filter(function (m) { return m.id === st.swap.mealId; })[0];
+      const comp = meal.comps.filter(function (c) { return c.id === st.swap.compId; })[0];
+      const cur = this.rc(comp, sk), grp = Component.MEM[comp.g], u = comp.u || 1;
+      const usedWeet = this.weetUnits(sk, comp.id);
+      v.swapGroup = grp.name;
+      v.swapCurrent = cur.name + ', ' + cur.amt;
+      v.swapCurrentM = cur.m[0] + ' kcal \u00b7 ' + cur.m[1] + 'P \u00b7 ' + cur.m[2] + 'F \u00b7 ' + cur.m[3] + 'C';
+      let capHit = false;
+      v.swapOptions = grp.members.map(function (mem) {
+        const m = mem.m.map(function (x) { return Math.round(x * u); });
+        const isCur = mem.id === cur.memId;
+        const over = mem.cap != null && (usedWeet + u) > mem.cap + 1e-9;
+        if (over) capHit = true;
+        return {
+          name: mem.name, per: self.scaleAmt(mem.per, u) + (mem.cap != null ? ' \u00b7 max ' + mem.cap + '/day' : ''),
+          bg: isCur ? '#F5F1EB' : '#FFFFFF', bd: isCur ? '#D6D0C6' : '#EDE7DE',
+          op: over ? 0.45 : 1, off: over, cursor: over ? 'not-allowed' : 'pointer',
+          aria: isCur ? mem.name + ', current' : 'Swap to ' + mem.name,
+          delta: isCur ? 'current' : over ? 'at cap' : self.sg(m[0] - cur.m[0], 0) + ' kcal',
+          dFg: isCur ? '#918C83' : '#1A1917',
+          sub: isCur ? '' : 'P ' + self.sg(m[1] - cur.m[1], 0) + ' \u00b7 F ' + self.sg(m[2] - cur.m[2], 0) + ' \u00b7 C ' + self.sg(m[3] - cur.m[3], 0),
+          pick: function () {
+            if (over) return;
+            self.patchDay(sk, function (c) {
+              const sw = Object.assign({}, c.swaps || {});
+              sw[comp.id] = mem.id;
+              return Object.assign({}, c, { swaps: sw });
+            });
+            self.setState({ swap: null });
+          }
+        };
+      });
+      v.swapNote = capHit
+        ? 'Weetabix Protein is capped at 2 servings a day and the rest of today already uses ' + (Math.round(usedWeet * 10) / 10) + '. Free one up elsewhere first.'
+        : comp.g === 'latte' ? 'Applies to today only. Change the default in Setup.' : 'Applies to today only. Deltas are against the current portion.';
+      v.closeSwap = function () { self.setState({ swap: null }); };
+    }
+
+    /* ===== WEIGH-IN ===== */
+    const se = this.series();
+    const lastP = se.length ? se[se.length - 1] : null;
+    const rate = this.rate();
+    v.avgTxt = lastP ? this.wt(lastP.avg).toFixed(2) : '\u2014';
+    v.deltaTxt = lastP ? this.sg(this.wt(lastP.avg) - this.wt(set.startWeight), 2) + ' ' + this.wu() + ' from ' + this.wt(set.startWeight).toFixed(1) : 'no readings yet';
+    v.rateTxt = rate == null ? 'trend needs 7 readings' : this.wt(rate).toFixed(2) + ' ' + this.wu() + ' / week';
+    v.provTxt = lastP && lastP.prov ? 'provisional \u00b7 ' + lastP.n + ' of 7 readings' : se.length + ' readings';
+    v.chart = this.chartEl();
+    v.waistOn = st.waistOn;
+    v.waistToggle = st.waistOn ? 'Waist on' : 'Show waist';
+    v.waistBg = st.waistOn ? '#1A1917' : '#FFFFFF';
+    v.waistBd = st.waistOn ? '#1A1917' : '#E4DED4';
+    v.waistFg = st.waistOn ? '#FBF9F6' : '#6E6A63';
+    v.toggleWaist = function () { self.setState({ waistOn: !st.waistOn }); };
+    const dn = this.dayNum(K);
+    v.waterNote = dn <= 4
+      ? 'Days 1 to 4. Most of this drop is glycogen and the water bound to it. Do not read it as fat.'
+      : dn <= 9
+        ? 'Days 5 to 9 usually flatten while water refills the space fat left. The line under the dots is still moving.'
+        : 'Days 1 to 9 were water and glycogen, shaded on the chart. Read the slope from day 10 onward.';
+    const todayW = st.weighIns.filter(function (w) { return w.date === K; })[0];
+    v.entryLabel = todayW ? 'Logged this morning' : 'Log this morning';
+    v.entryMeta = this.flong(K) + ' \u00b7 ' + this.wu();
+    v.wIn = st.wIn;
+    v.wPh = todayW ? this.wt(todayW.kg).toFixed(1) : lastP ? this.wt(lastP.kg).toFixed(1) : '90.0';
+    v.logLabel = todayW ? 'Update weight' : 'Log weight';
+    v.onW = function (ev) { self.setState({ wIn: ev.target.value }); };
+    const bump = function (delta) {
+      const base = parseFloat(st.wIn) || parseFloat(v.wPh) || 90;
+      self.setState({ wIn: (base + delta).toFixed(1) });
+    };
+    v.inc = function () { bump(0.1); };
+    v.dec = function () { bump(-0.1); };
+    v.logWeight = function () {
+      const val = parseFloat(st.wIn);
+      if (isNaN(val)) return;
+      const kg = Math.round(self.toKg(val) * 100) / 100;
+      self.setState(function (s) {
+        const list = s.weighIns.filter(function (w) { return w.date !== K; }).concat([{ date: K, kg: kg }]);
+        list.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+        return { weighIns: list, wIn: '' };
+      });
+    };
+    const lastM = st.measurements.length ? st.measurements[st.measurements.length - 1] : null;
+    const dueIn = lastM ? 7 - this.diff(lastM.date, K) : 0;
+    v.waistMeta = lastM ? this.ln(lastM.waistCm).toFixed(1) + ' ' + this.lu() + ' on ' + this.fdate(lastM.date) + (dueIn > 0 ? ' \u00b7 next in ' + dueIn + 'd' : ' \u00b7 due') : 'not measured';
+    v.waistIn = st.waistIn;
+    v.waistPh = lastM ? this.ln(lastM.waistCm).toFixed(1) : '92.0';
+    v.onWaist = function (ev) { self.setState({ waistIn: ev.target.value }); };
+    v.logWaist = function () {
+      const val = parseFloat(st.waistIn);
+      if (isNaN(val)) return;
+      const cm = Math.round(self.toCm(val) * 10) / 10;
+      self.setState(function (s) {
+        const list = s.measurements.filter(function (m) { return m.date !== K; }).concat([{ date: K, waistCm: cm }]);
+        list.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+        return { measurements: list, waistIn: '' };
+      });
+    };
+
+    /* ===== PROGRESS ===== */
+    const trendKg = lastP ? lastP.avg : set.startWeight;
+    const lostKg = set.startWeight - trendKg;
+    const leanKg = set.startWeight * (1 - set.startBF / 100);
+    const startFat = set.startWeight - leanKg;
+    const fatNow = Math.max(0, startFat - lostKg * 0.65);
+    const bfNow = trendKg > 0 ? (fatNow / trendKg) * 100 : set.startBF;
+    const goalKg = leanKg / (1 - set.goalBF / 100);
+    const waistDelta = st.measurements.length > 1 ? st.measurements[st.measurements.length - 1].waistCm - st.measurements[0].waistCm : 0;
+    v.dayCount = 'day ' + dn + ' of 84';
+    v.trendW = this.wt(trendKg).toFixed(1);
+    v.lostTxt = this.sg(-this.wt(lostKg), 1);
+    v.photoA = this.fdate(set.startDate);
+    v.photoB = 'Day ' + dn + ' \u00b7 ' + this.fdate(K);
+    v.stats = [
+      { k: 'Body fat', v: bfNow.toFixed(1) + '%', sub: 'modelled' },
+      { k: 'Waist', v: this.sg(this.ln(waistDelta), 1), sub: this.lu() + ' at navel' },
+      { k: 'Weeks in', v: (dn / 7).toFixed(1), sub: 'of 12' },
+      { k: 'To goal', v: this.wt(Math.max(0, trendKg - goalKg)).toFixed(1), sub: this.wu() + ' left' },
+      { k: 'Goal weight', v: this.wt(goalKg).toFixed(1), sub: 'at 15% bf' },
+      { k: 'Adherence', v: this.adherence() + '%', sub: 'meals ticked' }
+    ];
+    const cpIdx = Math.ceil(dn / 14), cpDay = cpIdx * 14, cpDate = this.add(set.startDate, cpDay - 1);
+    const locked = dn >= cpDay;
+    v.cpLabel = 'Checkpoint ' + cpIdx + ' \u00b7 day ' + cpDay;
+    v.cpChip = locked ? 'Reading now' : 'Provisional, locks ' + this.fdate(cpDate);
+    v.rateNum = rate == null ? '\u2014' : this.wt(rate).toFixed(2);
+    v.expectTxt = this.wt(0.7).toFixed(1) + ' \u2013 ' + this.wt(1.0).toFixed(1);
+    const gmax = 2.0;
+    v.zoneL = (0.7 / gmax * 100).toFixed(1) + '%';
+    v.zoneW = ((1.0 - 0.7) / gmax * 100).toFixed(1) + '%';
+    v.needle = (Math.max(0, Math.min(1, (rate || 0) / gmax)) * 100).toFixed(1) + '%';
+    v.ticks = [0, 0.5, 1.0, 1.5, 2.0].map(function (t) { return { x: (t / gmax * 100).toFixed(1) + '%', l: t.toFixed(1) }; });
+    const verdict = rate == null ? null : rate < 0.7 ? 'slow' : rate > 1.0 ? 'fast' : 'ok';
+    v.cpVerdict = verdict === 'ok' ? 'On track. Hold everything where it is.'
+      : verdict === 'slow' ? 'Slow. Cut 150 kcal from carbs.'
+      : verdict === 'fast' ? 'Fast. Add 150 kcal back to carbs.'
+      : 'Not enough readings for a trend yet.';
+    v.cpNote = locked
+      ? 'Read from the 7-day mean only. Change one thing, then wait 14 days.'
+      : 'Nothing changes until day ' + cpDay + '. Days 1 to 9 were water, which still inflates this number.';
+    v.projDate = rate && rate > 0 ? this.projDate(trendKg, goalKg, rate) : 'Needs a trend';
+    v.projSub = rate && rate > 0 ? ((trendKg - goalKg) / rate).toFixed(1) + ' weeks at ' + this.wt(rate).toFixed(2) + ' ' + this.wu() + '/wk' : 'log 7 mornings to project';
+    v.projAlt = 'at 0.85 ' + this.wu() + '/wk: ' + this.projDate(trendKg, goalKg, 0.85);
+    v.refeed = this.fdate(this.add(set.startDate, 49)) + ' \u00b7 ' + this.n(2700) + ' kcal, 5\u20137 days';
+
+    /* ===== LOG ===== */
+    const bi = st.block == null ? this.curBlock() : st.block;
+    const bstart = this.blockStart(bi);
+    v.blockLabel = 'Block ' + (bi + 1);
+    v.blockRange = 'Days ' + (bi * 14 + 1) + '\u2013' + (bi * 14 + 14) + ' \u00b7 ' + this.fdate(bstart) + ' to ' + this.fdate(this.add(bstart, 13));
+    v.pbFg = bi > 0 ? '#6E6A63' : '#D6D0C6';
+    v.prevBlock = function () { if (bi > 0) self.setState({ block: bi - 1, sel: null }); };
+    v.nextBlock = function () { self.setState({ block: bi + 1, sel: null }); };
+    const cells = [];
+    for (let i = 0; i < 14; i++) cells.push(this.add(bstart, i));
+    const stepMax = Math.max(16000, Math.max.apply(null, cells.map(function (c) { return self.day(c).steps || 0; })));
+    v.cal = cells.map(function (key) {
+      const dd = self.state.days[key], future = self.diff(key, K) < 0, isT = key === K, sel = st.sel === key;
+      const fx = self.isFlex(key), tp = Component.T[self.tid(key)];
+      const c = dd ? self.consumed(key) : [0, 0, 0, 0];
+      const ad = !dd ? 0 : fx ? Math.min(1, c[0] / T.kcal) : (dd.done || []).length / 5;
+      const wi = st.weighIns.filter(function (w) { return w.date === key; })[0];
+      return {
+        dow: Component.DOW[self.dow(key)].slice(0, 2), dm: self.dt(key).getUTCDate(),
+        letter: tp.id, aria: self.flong(key),
+        bg: sel ? '#F3EEE6' : isT ? '#FBF8F3' : future ? '#FCFAF7' : '#FFFFFF',
+        top: sel ? '#1A1917' : isT ? '#D6D0C6' : 'transparent',
+        dFg: future ? '#C9C3B9' : '#8F8A81', lFg: future ? '#D6D0C6' : fx ? '#918C83' : '#1A1917',
+        ad: (ad * 100).toFixed(0) + '%', adFg: ad >= 1 ? '#1A1917' : '#BBB4AA',
+        w: wi ? self.wt(wi.kg).toFixed(1) : '\u00b7', wFg: wi ? '#6E6A63' : '#D6D0C6',
+        pick: function () { self.setState({ sel: key }); }
+      };
+    });
+    v.stepMeta = this.n(this.avgSteps(cells)) + ' avg';
+    v.stepBars = cells.map(function (key) {
+      const s = self.day(key).steps || 0;
+      return { h: (s / stepMax * 100).toFixed(1) + '%', bg: s >= set.stepTarget ? '#1A1917' : s ? '#C9C3B9' : '#F0EBE3' };
+    });
+    v.stepLine = (set.stepTarget / stepMax * 62).toFixed(1) + 'px';
+    const selK = st.sel && cells.indexOf(st.sel) >= 0 ? st.sel : null;
+    v.hasSel = !!selK;
+    if (selK) {
+      const sd = st.days[selK], sc = this.consumed(selK), sfx = this.isFlex(selK), stp = Component.T[this.tid(selK)];
+      v.selDate = this.flong(selK) + ' \u00b7 day ' + this.dayNum(selK);
+      v.selTpl = sfx ? 'Flex, day ' + stp.id : 'Day ' + stp.id + ' \u00b7 ' + stp.kind.toLowerCase();
+      v.selStats = [
+        { k: 'kcal', v: sd ? this.n(sc[0]) : '\u2014' },
+        { k: 'protein', v: sd ? Math.round(sc[1]) + ' g' : '\u2014' },
+        { k: 'steps', v: sd && sd.steps ? this.n(sd.steps) : '\u2014' }
+      ];
+      if (sfx) {
+        v.selMeals = ((sd && sd.manual) || []).map(function (e) {
+          return { name: e.name, kcal: self.n(e.m[0]), bd: '#1A1917', bg: '#1A1917', fg: '#4A463F' };
+        });
+        if (!v.selMeals.length) v.selMeals = [{ name: 'Nothing logged on this flex day', kcal: '', bd: '#D6D0C6', bg: 'transparent', fg: '#A8A29A' }];
+      } else {
+        const dl = (sd && sd.done) || [];
+        v.selMeals = stp.meals.map(function (m) {
+          const on = dl.indexOf(m.id) >= 0;
+          return { name: m.slot, kcal: self.n(self.mealM(m, selK)[0]), bd: on ? '#1A1917' : '#D6D0C6',
+            bg: on ? '#1A1917' : 'transparent', fg: on ? '#4A463F' : '#A8A29A' };
+        });
+      }
+    }
+    const logged = cells.filter(function (c) { return !!st.days[c]; });
+    const bw0 = st.weighIns.filter(function (w) { return cells.indexOf(w.date) >= 0; });
+    v.blockStats = [
+      { k: 'Adherence', v: this.adherence(cells) + '%' },
+      { k: 'Avg steps', v: this.n(this.avgSteps(cells)) },
+      { k: 'Weight', v: bw0.length > 1 ? this.sg(this.wt(bw0[bw0.length - 1].kg - bw0[0].kg), 1) : '\u2014' }
+    ];
+    if (!logged.length) {
+      v.blockStats = [{ k: 'Adherence', v: '\u2014' }, { k: 'Avg steps', v: '\u2014' }, { k: 'Weight', v: '\u2014' }];
+    }
+
+    /* ===== SETUP ===== */
+    const tset = function (key) { return function (ev) {
+      const n = parseInt(String(ev.target.value).replace(/[^\d]/g, ''), 10);
+      self.setState(function (s) {
+        const t = Object.assign({}, s.settings.targets); t[key] = isNaN(n) ? 0 : n;
+        return { settings: Object.assign({}, s.settings, { targets: t }) };
+      });
+    }; };
+    v.targetRows = [
+      { label: 'Energy', val: String(T.kcal), unit: 'kcal', set: tset('kcal') },
+      { label: 'Protein', val: String(T.protein), unit: 'g', set: tset('protein') },
+      { label: 'Fat', val: String(T.fat), unit: 'g', set: tset('fat') },
+      { label: 'Carbohydrate', val: String(T.carbs), unit: 'g', set: tset('carbs') }
+    ];
+    v.rotRows = Component.DOW.map(function (dayName, i) {
+      const cur2 = set.rotation[i];
+      const mk = function (id) { return function () {
+        self.setState(function (s) {
+          const r = s.settings.rotation.slice(); r[i] = id;
+          return { settings: Object.assign({}, s.settings, { rotation: r }) };
+        });
+      }; };
+      const st2 = function (id) { return cur2 === id ? { bg: '#1A1917', fg: '#FBF9F6', bd: '#1A1917' } : { bg: '#FFFFFF', fg: '#A8A29A', bd: '#EDE7DE' }; };
+      const a = st2('A'), b = st2('B'), c = st2('C');
+      return { day: dayName, tag: i === 6 ? 'flex' : '',
+        ariaA: dayName + ' day A', ariaB: dayName + ' day B', ariaC: dayName + ' day C',
+        aBg: a.bg, aFg: a.fg, aBd: a.bd, bBg: b.bg, bFg: b.fg, bBd: b.bd, cBg: c.bg, cFg: c.fg, cBd: c.bd,
+        setA: mk('A'), setB: mk('B'), setC: mk('C') };
+    });
+    v.latteRows = Component.MEM.latte.members.map(function (m) {
+      const on = set.latteDefault === m.id;
+      return { name: m.name, each: m.m[0] + ' kcal \u00b7 ' + m.m[1] + 'P for two',
+        bg: on ? '#F5F1EB' : '#FFFFFF', bd: on ? '#1A1917' : '#EDE7DE', fg: on ? '#1A1917' : '#6E6A63',
+        set: function () { self.setState(function (s) { return { settings: Object.assign({}, s.settings, { latteDefault: m.id }) }; }); } };
+    });
+    const uS = function (on) { return on ? { bg: '#1A1917', fg: '#FBF9F6', bd: '#1A1917' } : { bg: '#FFFFFF', fg: '#6E6A63', bd: '#EDE7DE' }; };
+    const kgS = uS(set.units === 'kg'), lbS = uS(set.units === 'lb'), cmS = uS(set.len === 'cm'), inS = uS(set.len === 'in');
+    v.kgBg = kgS.bg; v.kgFg = kgS.fg; v.kgBd = kgS.bd; v.lbBg = lbS.bg; v.lbFg = lbS.fg; v.lbBd = lbS.bd;
+    v.cmBg = cmS.bg; v.cmFg = cmS.fg; v.cmBd = cmS.bd; v.inBg = inS.bg; v.inFg = inS.fg; v.inBd = inS.bd;
+    const uSet = function (key, val) { return function () {
+      self.setState(function (s) { const o = {}; o[key] = val; return { settings: Object.assign({}, s.settings, o) }; });
+    }; };
+    v.setKg = uSet('units', 'kg'); v.setLb = uSet('units', 'lb');
+    v.setCm = uSet('len', 'cm'); v.setIn = uSet('len', 'in');
+    const pset = function (key, scale) { return function (ev) {
+      const n = parseFloat(String(ev.target.value).replace(/[^\d.]/g, ''));
+      self.setState(function (s) {
+        const o = {}; o[key] = isNaN(n) ? 0 : (scale ? scale(n) : n);
+        return { settings: Object.assign({}, s.settings, o) };
+      });
+    }; };
+    v.planRows = [
+      { label: 'Start weight', val: this.wt(set.startWeight).toFixed(1), unit: this.wu(), set: pset('startWeight', function (n) { return self.toKg(n); }) },
+      { label: 'Start body fat', val: String(set.startBF), unit: '%', set: pset('startBF') },
+      { label: 'Goal body fat', val: String(set.goalBF), unit: '%', set: pset('goalBF') },
+      { label: 'Step target', val: String(set.stepTarget), unit: '', set: pset('stepTarget') }
+    ];
+    v.reset = function () {
+      const s = self.seed();
+      self.setState({ days: s.days, weighIns: s.weighIns, measurements: s.measurements, settings: s.settings, sel: K, block: self.curBlock() });
+    };
+
+    return v;
+  }
+
+  adherence(cells) {
+    const self = this, T = this.state.settings.targets;
+    const keys = cells || Object.keys(this.state.days);
+    let got = 0, tot = 0;
+    keys.forEach(function (key) {
+      const d = self.state.days[key];
+      if (!d) return;
+      if (self.isFlex(key)) {
+        const c = self.consumed(key);
+        got += Math.min(1, c[0] / T.kcal) * 5; tot += 5;
+      } else { got += (d.done || []).length; tot += 5; }
+    });
+    return tot ? Math.round(got / tot * 100) : 0;
+  }
+
+  avgSteps(cells) {
+    const self = this;
+    const keys = (cells || Object.keys(this.state.days)).filter(function (c) { return (self.day(c).steps || 0) > 0; });
+    if (!keys.length) return 0;
+    return keys.reduce(function (a, c) { return a + self.day(c).steps; }, 0) / keys.length;
+  }
+
+  projDate(from, to, rate) {
+    if (!rate || rate <= 0 || to >= from) return '\u2014';
+    const days = Math.round((from - to) / rate * 7);
+    const k = this.add(Component.TODAY, days), d = this.dt(k);
+    return d.getUTCDate() + ' ' + Component.MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+  }
+}
+
+</script>
+</body>
+</html>

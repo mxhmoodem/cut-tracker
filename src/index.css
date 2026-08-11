@@ -1,0 +1,73 @@
+/* Base reset and element defaults, lifted from the design's <helmet>. */
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #e7e2da;
+  -webkit-font-smoothing: antialiased;
+}
+
+input,
+button {
+  font: inherit;
+  color: inherit;
+}
+
+input {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+input::placeholder { color: #b5afa6; }
+
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+a { color: #1a1917; text-decoration: none; }
+a:hover { color: #000000; }
+
+::selection { background: #1a1917; color: #fbf9f6; }
+
+/* The app scrolls, but never shows a bar. */
+[data-scroll] { scrollbar-width: none; }
+[data-scroll]::-webkit-scrollbar { width: 0; height: 0; }
+
+@keyframes cutDraw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes cutFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cutRise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+
+/*
+ * Interaction states. The design expressed these as `style-hover` / `style-focus`
+ * attributes for the design-canvas runtime; here they are real pseudo-classes.
+ */
+
+/* Focus rings, by outline offset. */
+.fr:focus-visible { outline: 2px solid #1a1917; outline-offset: 2px; }
+.fr-in:focus-visible { outline: 2px solid #1a1917; outline-offset: -2px; }
+.fr-in3:focus-visible { outline: 2px solid #1a1917; outline-offset: -3px; }
+
+/* Text inputs share one focus treatment. */
+.inp { outline: none; }
+.inp:focus { border-color: #1a1917; background: #ffffff; }
+
+/* Hovers, named for what they do rather than where they appear. */
+.hov-border:hover:not(:disabled) { border-color: #cfc8be; }
+.hov-arrow:hover:not(:disabled) { border-color: #cfc8be; color: #1a1917; }
+.hov-row:hover { background: #faf7f2; }
+.hov-del:hover { color: #1a1917; background: #f7f4ef; }
+.hov-dark:hover { background: #000000; }
+.hov-tint:hover { background: #e7e1d7; }
+.hov-reset:hover { border-color: #cfc8be; color: #4a463f; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-anim] * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
