@@ -292,8 +292,15 @@ export function Today() {
         </Card>
       )}
 
-      {/* --- flex day: free-text log --- */}
-      {flex && <FlexLog dateKey={k} kcal={con[0]} entries={day.manual} />}
+      {flex && <Note>Flex day. Same macros, your food. Log what you eat as you go.</Note>}
+
+      {/* --- anything eaten off plan, and the whole log on a flex day --- */}
+      <ManualCard
+        dateKey={k}
+        entries={day.manual}
+        label={flex ? 'Entries' : 'Other'}
+        empty={flex ? 'Nothing logged yet.' : 'Nothing off plan today.'}
+      />
 
       <StepsCard dateKey={k} />
     </section>
@@ -369,17 +376,25 @@ function StrengthCard({ dateKey }: { dateKey: string }) {
   );
 }
 
-function FlexLog({
+/**
+ * Free-text entries for a day. On a flex day this is the whole log; on a
+ * template day it is the "Other" slot — whatever was eaten off plan.
+ */
+function ManualCard({
   dateKey,
-  kcal,
   entries,
+  label,
+  empty,
 }: {
   dateKey: string;
-  kcal: number;
   entries: ManualEntry[];
+  label: string;
+  /** Shown in place of the list when nothing has been added. */
+  empty: string;
 }) {
   const { ui, setUi, patchDay } = useApp();
   const i = ui.mIn;
+  const kcal = entries.reduce((a, e) => a + e.m[0], 0);
 
   const field = (key: keyof typeof i, placeholder: string, label: string) => (
     <input
@@ -410,96 +425,103 @@ function FlexLog({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <Note>Flex day. Same macros, your food. Log what you eat as you go.</Note>
+    <Card style={{ overflow: 'hidden' }}>
+      <CardHead
+        label={label}
+        meta={entries.length ? `${entries.length} logged · ${n(kcal)} kcal` : 'none'}
+        metaMono={entries.length > 0}
+        style={{ padding: '16px 18px 12px' }}
+      />
 
-      <Card style={{ overflow: 'hidden' }}>
-        <CardHead
-          label="Entries"
-          meta={`${entries.length} logged · ${n(kcal)} kcal`}
-          metaMono
-          style={{ padding: '16px 18px 12px' }}
-        />
-
-        {entries.map((e) => (
-          <div
-            key={e.id}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 10,
-              borderTop: `1px solid ${C.line}`, padding: '9px 10px 9px 18px',
-            }}
-          >
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div
-                style={{
-                  fontSize: 13.5, overflow: 'hidden',
-                  textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                }}
-              >
-                {e.name}
-              </div>
-              <Mono size={11} color={C.faint} style={{ display: 'block', marginTop: 3 }}>
-                {`${e.m[1]}P · ${e.m[2]}F · ${e.m[3]}C`}
-              </Mono>
-            </div>
-            <Mono size={12.5} color={C.muted}>{n(e.m[0])}</Mono>
-            <button
-              type="button"
-              onClick={() =>
-                patchDay(dateKey, (cur) => ({
-                  ...cur,
-                  manual: cur.manual.filter((x) => x.id !== e.id),
-                }))
-              }
-              aria-label="Delete entry"
-              className="fr-in3 hov-del"
-              style={{
-                width: 44, height: 44, background: 'transparent', border: 0,
-                color: C.faint2, fontSize: 15, cursor: 'pointer', borderRadius: 12,
-              }}
-            >
-              ×
-            </button>
-          </div>
-        ))}
-
+      {!entries.length && (
         <div
           style={{
-            borderTop: `1px solid ${C.line}`, padding: '14px 18px 18px',
-            display: 'flex', flexDirection: 'column', gap: 8,
+            borderTop: `1px solid ${C.line}`, padding: '12px 18px',
+            fontSize: 12.5, color: C.faint,
           }}
         >
-          <input
-            className="inp"
-            value={i.n}
-            onChange={(e) => setUi({ mIn: { ...i, n: e.target.value } })}
-            placeholder="What you ate"
-            aria-label="Entry name"
-            style={{
-              height: 46, background: C.inputBg, border: `1px solid ${C.border}`,
-              borderRadius: 13, padding: '0 14px', fontSize: 13.5, color: C.ink,
-            }}
-          />
-          <div style={{ display: 'flex', gap: 6 }}>
-            {field('k', 'kcal', 'Kcal')}
-            {field('p', 'P', 'Protein')}
-            {field('f', 'F', 'Fat')}
-            {field('c', 'C', 'Carbs')}
+          {empty}
+        </div>
+      )}
+
+      {entries.map((e) => (
+        <div
+          key={e.id}
+          style={{
+            display: 'flex', alignItems: 'center', gap: 10,
+            borderTop: `1px solid ${C.line}`, padding: '9px 10px 9px 18px',
+          }}
+        >
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div
+              style={{
+                fontSize: 13.5, overflow: 'hidden',
+                textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+              }}
+            >
+              {e.name}
+            </div>
+            <Mono size={11} color={C.faint} style={{ display: 'block', marginTop: 3 }}>
+              {`${e.m[1]}P · ${e.m[2]}F · ${e.m[3]}C`}
+            </Mono>
           </div>
+          <Mono size={12.5} color={C.muted}>{n(e.m[0])}</Mono>
           <button
             type="button"
-            onClick={add}
-            className="fr hov-dark"
+            onClick={() =>
+              patchDay(dateKey, (cur) => ({
+                ...cur,
+                manual: cur.manual.filter((x) => x.id !== e.id),
+              }))
+            }
+            aria-label={`Delete ${e.name}`}
+            className="fr-in3 hov-del"
             style={{
-              height: 48, background: C.ink, color: C.cream, border: 0, borderRadius: 14,
-              fontSize: 13.5, fontWeight: 600, cursor: 'pointer',
+              width: 44, height: 44, background: 'transparent', border: 0,
+              color: C.faint2, fontSize: 15, cursor: 'pointer', borderRadius: 12,
             }}
           >
-            Add entry
+            ×
           </button>
         </div>
-      </Card>
-    </div>
+      ))}
+
+      <div
+        style={{
+          borderTop: `1px solid ${C.line}`, padding: '14px 18px 18px',
+          display: 'flex', flexDirection: 'column', gap: 8,
+        }}
+      >
+        <input
+          className="inp"
+          value={i.n}
+          onChange={(e) => setUi({ mIn: { ...i, n: e.target.value } })}
+          placeholder="What you ate"
+          aria-label="Entry name"
+          style={{
+            height: 46, background: C.inputBg, border: `1px solid ${C.border}`,
+            borderRadius: 13, padding: '0 14px', fontSize: 13.5, color: C.ink,
+          }}
+        />
+        <div style={{ display: 'flex', gap: 6 }}>
+          {field('k', 'kcal', 'Kcal')}
+          {field('p', 'P', 'Protein')}
+          {field('f', 'F', 'Fat')}
+          {field('c', 'C', 'Carbs')}
+        </div>
+        <button
+          type="button"
+          onClick={add}
+          className="fr hov-dark"
+          style={{
+            height: 48, background: C.ink, color: C.cream, border: 0, borderRadius: 14,
+            fontSize: 13.5, fontWeight: 600, cursor: 'pointer',
+          }}
+        >
+          Add entry
+        </button>
+      </div>
+    </Card>
   );
 }
 

@@ -9,29 +9,31 @@ type SeedRow = [number, number, number, Strength];
 type SeedEntry = [string, number, number, number, number];
 
 const ROWS: SeedRow[] = [
-  [0, 5, 12840, null],
+  [0, 6, 12840, null],
   [1, 0, 11200, null],
-  [2, 5, 14320, 'held'],
-  [3, 5, 15010, 'held'],
-  [4, 4, 13760, null],
-  [5, 5, 14480, 'lost'],
-  [6, 3, 11890, 'lost'],
-  [7, 5, 14120, null],
+  [2, 6, 14320, 'held'],
+  [3, 6, 15010, 'held'],
+  [4, 5, 13760, null],
+  [5, 6, 14480, 'lost'],
+  [6, 4, 11890, 'lost'],
+  [7, 6, 14120, null],
   [8, 0, 12300, null],
-  [9, 5, 14900, 'lost'],
+  [9, 6, 14900, 'lost'],
   [10, 2, 6240, null],
 ];
 
 const FLEX_A: SeedEntry[] = [
   ['Eggs, wrap, peppers', 398, 35, 17, 25],
-  ['Two lattes', 280, 20, 10, 28],
+  ['Latte', 140, 10, 5, 14],
+  ['Latte', 140, 10, 5, 14],
   ['Prawn salad, avocado', 444, 52, 23, 13],
   ['Chicken, potato, greens', 464, 54, 6, 45],
 ];
 
 const FLEX_B: SeedEntry[] = [
   ['Yogurt, whey, berries', 257, 41, 2, 19],
-  ['Two lattes', 280, 20, 10, 28],
+  ['Latte', 140, 10, 5, 14],
+  ['Latte', 140, 10, 5, 14],
   ['Chicken wrap, salad', 574, 56, 18, 45],
   ['Sirloin, rice, broccoli', 443, 40, 6, 54],
   ['Two eggs, smoked salmon', 286, 31, 16, 3],

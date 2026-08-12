@@ -3,15 +3,22 @@ import { today } from './plan';
 import { addDays, diffDays, dowIndex } from './dates';
 import { demoState, emptyState, DEMO_SPAN } from './seed';
 import {
-  adherence, consumed, currentBlock, dayNum, isFlex, planned, projDate,
+  adherence, consumed, currentBlock, dayNum, isFlex, mealMacros, planned, projDate,
   resolveComp, scaleAmt, series, weeklyRate,
 } from './selectors';
-import { TEMPLATES } from './plan';
+import { TEMPLATES, withSplitLattes } from './plan';
 import {
   addFood, fixedKey, foodValue, groupOf, isEdited, memberKey, planFood, removeFood, resetFood,
   saveFood,
 } from './foods';
-import type { FoodValue, Macro } from './types';
+import type { Comp, FoodValue, Macro, SwapMember, TemplateId } from './types';
+
+/** A component by id, so a test never depends on where it sits in the template. */
+const compOf = (t: TemplateId, compId: string): Comp => {
+  const c = TEMPLATES[t].meals.flatMap((m) => m.comps).find((x) => x.id === compId);
+  if (!c) throw new Error(`no component ${compId} in template ${t}`);
+  return c;
+};
 
 describe('today()', () => {
   it('is a local calendar date, not a UTC shift', () => {
@@ -143,7 +150,7 @@ describe('plan resolution', () => {
   });
 
   it('falls back to the template default when a day has no swap', () => {
-    const comp = TEMPLATES.A.meals[2].comps[1]; // pre-lift carb, rice at 1.5x
+    const comp = compOf('A', 'a3c'); // pre-lift carb, rice at 1.5x
     const r = resolveComp(s, comp, '2026-08-04');
     expect(r.memId).toBe('rice');
     expect(r.amt).toBe('150 g');
@@ -161,7 +168,7 @@ describe('plan resolution', () => {
         },
       },
     };
-    const comp = TEMPLATES.A.meals[2].comps[1];
+    const comp = compOf('A', 'a3c');
     expect(resolveComp(withSwap, comp, '2026-08-04').memId).toBe('potato');
     // A different day is unaffected.
     expect(resolveComp(withSwap, comp, '2026-08-05').memId).toBe('rice');
@@ -185,6 +192,65 @@ describe('plan resolution', () => {
     expect(consumed(oneMeal, key)[0]).toBeLessThan(planned(oneMeal, key)[0]);
   });
 
+  it('adds food logged by hand to the ticked meals of a template day', () => {
+    const key = '2026-08-04'; // Tuesday -> template C
+    const ticked = {
+      ...s,
+      days: {
+        [key]: {
+          steps: 0, strength: null as null, swaps: {}, done: ['c1'], manual: [],
+          updatedAt: '2026-08-04T00:00:00.000Z',
+        },
+      },
+    };
+    const withOther = {
+      ...ticked,
+      days: {
+        [key]: {
+          ...ticked.days[key],
+          manual: [{ id: 'x', name: 'Pint', m: [210, 2, 0, 17] as Macro }],
+        },
+      },
+    };
+    const base = consumed(ticked, key);
+    expect(consumed(withOther, key))
+      .toEqual([base[0] + 210, base[1] + 2, base[2], base[3] + 17]);
+    // The template itself is untouched by what was eaten beside it.
+    expect(planned(withOther, key)).toEqual(planned(ticked, key));
+  });
+
+  it('splits the day\'s lattes into two meals of half the pair', () => {
+    const key = '2026-08-04'; // Tuesday -> template C
+    const lattes = TEMPLATES.C.meals.filter((m) => m.slot.startsWith('Latte'));
+    expect(lattes.map((m) => m.slot)).toEqual(['Latte 1', 'Latte 2']);
+
+    const one = mealMacros(s, lattes[0], key);
+    const pair = groupOf(s.settings, 'latte').members.find((m) => m.id === 'semi') as SwapMember;
+    expect(one).toEqual(pair.m.map((v) => v / 2));
+    expect(resolveComp(s, lattes[0].comps[0], key).amt).toBe('1 × 140 kcal');
+
+    // Each is ticked, and swapped, on its own.
+    const first = {
+      ...s,
+      days: {
+        [key]: {
+          steps: 0, strength: null as null, swaps: { [lattes[0].comps[0].id]: 'black' },
+          done: [lattes[0].id], manual: [], updatedAt: '2026-08-04T00:00:00.000Z',
+        },
+      },
+    };
+    expect(resolveComp(first, lattes[0].comps[0], key).memId).toBe('black');
+    expect(resolveComp(first, lattes[1].comps[0], key).memId).toBe('semi');
+    expect(consumed(first, key)).toEqual(mealMacros(first, lattes[0], key));
+  });
+
+  it('credits both lattes on a day ticked before they were split', () => {
+    expect(withSplitLattes(['c1', 'c2'])).toEqual(['c1', 'c2', 'c2b']);
+    // Already split, or never ticked: left alone.
+    expect(withSplitLattes(['c1', 'c2', 'c2b'])).toEqual(['c1', 'c2', 'c2b']);
+    expect(withSplitLattes(['c1'])).toEqual(['c1']);
+  });
+
   it('budgets a flex day against the raw targets', () => {
     const sunday = '2026-08-09';
     expect(isFlex(sunday)).toBe(true);
@@ -194,9 +260,9 @@ describe('plan resolution', () => {
 
 describe('your own food figures', () => {
   const base = emptyState('2026-08-04');
-  const carb = TEMPLATES.A.meals[2].comps[1];    // pre-lift rice at 1.5x
-  const eggsA = TEMPLATES.A.meals[0].comps[0];   // whole eggs, 3
-  const eggsB = TEMPLATES.B.meals[0].comps[0];   // the same eggs, template B
+  const carb = compOf('A', 'a3c');    // pre-lift rice at 1.5x
+  const eggsA = compOf('A', 'a1e');   // whole eggs, 3
+  const eggsB = compOf('B', 'b1e');   // the same eggs, template B
 
   const withSettings = (patch: Partial<typeof base.settings>) =>
     ({ ...base, settings: { ...base.settings, ...patch } });
@@ -225,7 +291,7 @@ describe('your own food figures', () => {
       expect(r.m).toEqual([240, 21, 17, 1]);
     }
     // The two-egg portion in template C is a different food and is untouched.
-    expect(resolveComp(s, TEMPLATES.C.meals[4].comps[0], '2026-08-04').m).toEqual([144, 13, 10, 1]);
+    expect(resolveComp(s, compOf('C', 'c5e'), '2026-08-04').m).toEqual([144, 13, 10, 1]);
   });
 
   it('moves the day total by exactly the difference', () => {
@@ -249,7 +315,7 @@ describe('your own food figures', () => {
 
     expect(groupOf(s.settings, 'dairy').members.map((m) => m.name)).toContain('Skyr, 0%');
 
-    const evening = TEMPLATES.A.meals[4].comps[0];
+    const evening = compOf('A', 'a5d');
     const day = {
       ...s,
       days: {
@@ -298,17 +364,21 @@ describe('adherence', () => {
   const key = '2026-08-04';
   const base = emptyState('2026-08-04');
 
-  it('scores ticked meals out of five', () => {
-    const s = {
+  it('scores a day on the share of its template ticked', () => {
+    const all = TEMPLATES.C.meals.map((m) => m.id);
+    const s = (done: string[]) => ({
       ...base,
       days: {
         [key]: {
-          steps: 0, strength: null, swaps: {}, done: ['c1', 'c2', 'c3', 'c4', 'c5'],
+          steps: 0, strength: null as null, swaps: {}, done,
           manual: [], updatedAt: '2026-08-04T00:00:00.000Z',
         },
       },
-    };
-    expect(adherence(s, [key])).toBe(100);
+    });
+    expect(adherence(s(all), [key])).toBe(100);
+    expect(adherence(s(all.slice(0, all.length - 1)), [key])).toBe(83);
+    // An id from an older plan cannot push a day past a full one.
+    expect(adherence(s([...all, 'gone']), [key])).toBe(100);
   });
 
   it('scores a flex day on calories against target', () => {
@@ -325,6 +395,20 @@ describe('adherence', () => {
     };
     // 925 of an 1850 target is half the day.
     expect(adherence(s, [sunday])).toBe(50);
+  });
+
+  it('scores a template day on ticked meals, not on what was eaten beside them', () => {
+    const day = (manual: Macro[]) => ({
+      ...base,
+      days: {
+        [key]: {
+          steps: 0, strength: null as null, swaps: {}, done: ['c1'],
+          manual: manual.map((m, i) => ({ id: `x${i}`, name: 'Pint', m })),
+          updatedAt: '2026-08-04T00:00:00.000Z',
+        },
+      },
+    });
+    expect(adherence(day([[210, 2, 0, 17]]), [key])).toBe(adherence(day([]), [key]));
   });
 
   it('ignores days with nothing logged', () => {

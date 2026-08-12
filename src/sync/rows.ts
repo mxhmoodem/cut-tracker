@@ -1,3 +1,4 @@
+import { withSplitLattes } from '../domain/plan';
 import type {
   CustomFood, DayLog, FoodEdit, ManualEntry, Measurement, Settings, Strength, TemplateId, WeighIn,
 } from '../domain/types';
@@ -75,7 +76,7 @@ export const toDay = (r: DayRow): DayLog => ({
   steps: num(r.steps),
   strength: r.strength ?? null,
   swaps: r.swaps ?? {},
-  done: r.done ?? [],
+  done: withSplitLattes(r.done ?? []),
   manual: r.manual ?? [],
   updatedAt: iso(r.updated_at),
 });

@@ -55,6 +55,10 @@ export const MEM: Record<SwapGroupId, SwapGroup> = {
       { id: 'greekwhey', name: 'Yogurt + 15 g whey', per: '215 g', m: [173, 32, 1, 8] },
     ],
   },
+  /**
+   * Figures are the day's *pair* of lattes, which is what Setup's default picker
+   * and any saved edit mean by them. Each latte meal takes `LATTE_U` of one.
+   */
   latte: {
     name: 'Latte milk',
     members: [
@@ -65,6 +69,25 @@ export const MEM: Record<SwapGroupId, SwapGroup> = {
     ],
   },
 };
+
+/** One latte's share of the pair the `latte` group is priced at. */
+const LATTE_U = 0.5;
+
+/** First latte meal -> second, per template. */
+const LATTE_SPLIT: Record<string, string> = { a2: 'a2b', b2: 'b2b', c2: 'c2b' };
+
+/**
+ * The two lattes were one meal until they were split. A day ticked before that
+ * carries the first id alone, and would now read as half a latte drunk — so
+ * anything that ticked the old meal counts as having ticked both. Idempotent,
+ * and applied wherever a stored day is read: local storage and the server.
+ */
+export function withSplitLattes(done: string[]): string[] {
+  const add = Object.entries(LATTE_SPLIT)
+    .filter(([first, second]) => done.includes(first) && !done.includes(second))
+    .map(([, second]) => second);
+  return add.length ? [...done, ...add] : done;
+}
 
 /** The three day templates the rotation draws from. */
 export const TEMPLATES: Record<TemplateId, Template> = {
@@ -81,7 +104,8 @@ export const TEMPLATES: Record<TemplateId, Template> = {
           { id: 'a1v', name: 'Spinach & tomatoes', amt: 'plate', m: [20, 2, 0, 3] },
         ],
       },
-      { id: 'a2', slot: 'Lattes', note: 'across the morning', comps: [{ id: 'a2l', g: 'latte', mem: 'semi' }] },
+      { id: 'a2', slot: 'Latte 1', comps: [{ id: 'a2l', g: 'latte', mem: 'semi', u: LATTE_U }] },
+      { id: 'a2b', slot: 'Latte 2', comps: [{ id: 'a2bl', g: 'latte', mem: 'semi', u: LATTE_U }] },
       {
         id: 'a3', slot: 'Pre-lift', comps: [
           { id: 'a3p', g: 'lean', mem: 'chicken' },
@@ -118,7 +142,8 @@ export const TEMPLATES: Record<TemplateId, Template> = {
           { id: 'b1v', name: 'Peppers & spinach', amt: 'plate', m: [20, 1, 0, 4] },
         ],
       },
-      { id: 'b2', slot: 'Lattes', note: 'across the morning', comps: [{ id: 'b2l', g: 'latte', mem: 'semi' }] },
+      { id: 'b2', slot: 'Latte 1', comps: [{ id: 'b2l', g: 'latte', mem: 'semi', u: LATTE_U }] },
+      { id: 'b2b', slot: 'Latte 2', comps: [{ id: 'b2bl', g: 'latte', mem: 'semi', u: LATTE_U }] },
       {
         id: 'b3', slot: 'Lunch', comps: [
           { id: 'b3p', g: 'lean', mem: 'prawns', u: 1.33 },
@@ -154,7 +179,8 @@ export const TEMPLATES: Record<TemplateId, Template> = {
           { id: 'c1b', name: 'Berries', amt: '100 g', m: [45, 1, 0, 10] },
         ],
       },
-      { id: 'c2', slot: 'Lattes', note: 'across the morning', comps: [{ id: 'c2l', g: 'latte', mem: 'semi' }] },
+      { id: 'c2', slot: 'Latte 1', comps: [{ id: 'c2l', g: 'latte', mem: 'semi', u: LATTE_U }] },
+      { id: 'c2b', slot: 'Latte 2', comps: [{ id: 'c2bl', g: 'latte', mem: 'semi', u: LATTE_U }] },
       {
         id: 'c3', slot: 'Pre-lift', comps: [
           { id: 'c3c', g: 'carb', mem: 'wrap', u: 2 },

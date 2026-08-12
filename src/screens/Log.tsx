@@ -4,7 +4,8 @@ import { BLOCK_DAYS, DOW, TEMPLATES } from '../domain/plan';
 import { addDays, diffDays, dowIndex, dt, fdate, flong } from '../domain/dates';
 import { n, sg } from '../domain/format';
 import {
-  adherence, avgSteps, blockStart, consumed, dayNum, dayOf, isFlex, mealMacros, templateIdFor,
+  adherence, avgSteps, blockStart, consumed, dayAdherence, dayNum, dayOf, isFlex, mealMacros,
+  templateIdFor,
 } from '../domain/selectors';
 import { wt } from '../domain/units';
 import { Card, CardLabel, Mono } from '../components/ui';
@@ -16,7 +17,6 @@ const STEP_CHART_H = 62;
 export function Log() {
   const { data, ui, setUi, today } = useApp();
   const set = data.settings;
-  const T = set.targets;
   const bi = ui.block;
   const bstart = blockStart(data, bi);
 
@@ -96,14 +96,12 @@ export function Log() {
         }}
       >
         {cells.map((key) => {
-          const dd = data.days[key];
           const future = diffDays(key, today) < 0;
           const isToday = key === today;
           const selected = ui.sel === key;
           const fx = isFlex(key);
           const tpl = TEMPLATES[templateIdFor(data, key)];
-          const con = dd ? consumed(data, key) : [0, 0, 0, 0];
-          const ad = !dd ? 0 : fx ? Math.min(1, con[0] / T.kcal) : dd.done.length / 5;
+          const ad = dayAdherence(data, key);
           const wi = data.weighIns.find((w) => w.date === key);
 
           return (
@@ -241,17 +239,19 @@ function DayDetail({ dateKey }: { dateKey: string }) {
     { k: 'steps', v: sd && sd.steps ? n(sd.steps) : '—' },
   ];
 
+  // Entries logged by hand read as eaten wherever they appear.
+  const manualRows = (sd?.manual ?? []).map((e) => ({
+    name: e.name, kcal: n(e.m[0]), bd: C.ink, bg: C.ink, fg: C.text2,
+  }));
+
   let rows: Array<{ name: string; kcal: string; bd: string; bg: string; fg: string }>;
   if (fx) {
-    rows = (sd?.manual ?? []).map((e) => ({
-      name: e.name, kcal: n(e.m[0]), bd: C.ink, bg: C.ink, fg: C.text2,
-    }));
-    if (!rows.length) {
-      rows = [{
-        name: 'Nothing logged on this flex day',
-        kcal: '', bd: C.ghost2, bg: 'transparent', fg: C.faint,
-      }];
-    }
+    rows = manualRows.length
+      ? manualRows
+      : [{
+          name: 'Nothing logged on this flex day',
+          kcal: '', bd: C.ghost2, bg: 'transparent', fg: C.faint,
+        }];
   } else {
     const done = sd?.done ?? [];
     rows = tpl.meals.map((m) => {
@@ -263,7 +263,7 @@ function DayDetail({ dateKey }: { dateKey: string }) {
         bg: on ? C.ink : 'transparent',
         fg: on ? C.text2 : C.faint,
       };
-    });
+    }).concat(manualRows);
   }
 
   return (

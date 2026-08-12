@@ -3,7 +3,7 @@ import {
 } from 'react';
 import type { ReactNode } from 'react';
 import { demoState, emptyState } from '../domain/seed';
-import { today as liveToday } from '../domain/plan';
+import { today as liveToday, withSplitLattes } from '../domain/plan';
 import { currentBlock } from '../domain/selectors';
 import { EMPTY_DAY } from '../domain/types';
 import type {
@@ -45,7 +45,10 @@ function load(userId: string | null): PersistedState {
             customFoods: p.settings.customFoods ?? [],
           },
           days: Object.fromEntries(
-            Object.entries(p.days ?? {}).map(([k, d]) => [k, { ...EMPTY_DAY, ...d }]),
+            Object.entries(p.days ?? {}).map(([k, d]) => {
+              const day = { ...EMPTY_DAY, ...d };
+              return [k, { ...day, done: withSplitLattes(day.done) }];
+            }),
           ),
           weighIns: (p.weighIns ?? []).filter((w) => w?.date && typeof w.kg === 'number'),
           measurements: (p.measurements ?? []).filter((m) => m?.date),

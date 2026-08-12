@@ -71,16 +71,21 @@ export const sumMacros = (list: Macro[]): Macro =>
 export const mealMacros = (s: PersistedState, meal: Meal, key: string): Macro =>
   sumMacros(meal.comps.map((c) => resolveComp(s, c, key).m));
 
-/** What has actually been eaten: ticked meals, or the manual log on a flex day. */
+/**
+ * What has actually been eaten: ticked meals plus anything logged by hand.
+ * A flex day carries no template, so there it is the manual log alone.
+ */
 export function consumed(s: PersistedState, key: string): Macro {
   const d = dayOf(s, key);
-  if (isFlex(key)) return sumMacros(d.manual.map((e) => e.m));
+  const manual = sumMacros(d.manual.map((e) => e.m));
+  if (isFlex(key)) return manual;
   const done = d.done;
-  return sumMacros(
-    templateFor(s, key).meals
+  return sumMacros([
+    manual,
+    ...templateFor(s, key).meals
       .filter((m) => done.includes(m.id))
       .map((m) => mealMacros(s, m, key)),
-  );
+  ]);
 }
 
 /** What the day's template adds up to. Flex days fall back to the raw targets. */
@@ -148,21 +153,24 @@ export const currentBlock = (s: PersistedState, todayKey: string): number =>
 
 /* ---- rollups ---- */
 
-/** Percentage of meals ticked. Flex days score on calories against target. */
+/**
+ * How much of one day was followed, 0–1: the share of its meals ticked, or on a
+ * flex day the calories logged against target. Clamped, so a meal id left over
+ * from an older plan can never score more than a full day.
+ */
+export function dayAdherence(s: PersistedState, key: string): number {
+  const d = s.days[key];
+  if (!d) return 0;
+  if (isFlex(key)) return Math.min(1, consumed(s, key)[0] / s.settings.targets.kcal);
+  const meals = templateFor(s, key).meals.length;
+  return meals ? Math.min(1, d.done.length / meals) : 0;
+}
+
+/** Mean of `dayAdherence` across the days logged, as a percentage. */
 export function adherence(s: PersistedState, cells?: string[]): number {
-  const keys = cells ?? Object.keys(s.days);
-  let got = 0, tot = 0;
-  for (const key of keys) {
-    const d = s.days[key];
-    if (!d) continue;
-    if (isFlex(key)) {
-      got += Math.min(1, consumed(s, key)[0] / s.settings.targets.kcal) * 5;
-    } else {
-      got += d.done.length;
-    }
-    tot += 5;
-  }
-  return tot ? Math.round((got / tot) * 100) : 0;
+  const keys = (cells ?? Object.keys(s.days)).filter((key) => s.days[key]);
+  if (!keys.length) return 0;
+  return Math.round((keys.reduce((a, key) => a + dayAdherence(s, key), 0) / keys.length) * 100);
 }
 
 /** Mean steps across days that actually recorded any. */
