@@ -8,7 +8,7 @@ import { Log } from './screens/Log';
 import { Setup } from './screens/Setup';
 import { SwapSheet } from './components/SwapSheet';
 import { FoodSheet } from './components/FoodSheet';
-import { SyncBadge } from './components/SyncBadge';
+import { SaveBar } from './components/SaveBar';
 import type { ScreenId } from './domain/types';
 
 const TABS: Array<[ScreenId, string]> = [
@@ -84,7 +84,7 @@ export function App({
         })}
       </nav>
 
-      <SyncBadge />
+      <SaveBar />
       <SwapSheet />
       <FoodSheet />
     </div>

@@ -1,7 +1,7 @@
 import { useApp } from '../state/store';
 import { C, FONT } from '../theme';
 import { PLAN_DAYS } from '../domain/plan';
-import { addDays, flong } from '../domain/dates';
+import { addDays, diffDays, flong } from '../domain/dates';
 import { n } from '../domain/format';
 import {
   consumed, dayNum, dayOf, isFlex, mealMacros, planned, resolveComp, templateFor,
@@ -12,6 +12,8 @@ import { Card, CardHead, CardLabel, Mono, Note } from '../components/ui';
 export function Today() {
   const { data, ui, setUi, patchDay, today } = useApp();
   const k = ui.date;
+  /** A day that has not happened yet: readable, but nothing on it is loggable. */
+  const ahead = k > today;
   const flex = isFlex(k);
   const tpl = templateFor(data, k);
   const day = dayOf(data, k);
@@ -19,8 +21,7 @@ export function Today() {
   const con = consumed(data, k);
   const plan = planned(data, k);
 
-  const dateLine =
-    `${k === today ? 'Today, ' : ''}${flong(k)} · day ${dayNum(data, k)} of ${PLAN_DAYS}`;
+  const dateLine = `${relDay(today, k)}${flong(k)} · day ${dayNum(data, k)} of ${PLAN_DAYS}`;
 
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '0 16px 20px' }}>
@@ -33,6 +34,19 @@ export function Today() {
       >
         <div style={{ fontSize: 11.5, fontWeight: 500, color: C.muted2 }}>{dateLine}</div>
         <div style={{ display: 'flex', gap: 6 }}>
+          {k !== today && (
+            <button
+              type="button"
+              onClick={() => setUi({ date: today, swap: null })}
+              className="fr hov-arrow"
+              style={{
+                ...arrowStyle(C.muted),
+                width: 'auto', padding: '0 14px', fontSize: 12, fontWeight: 600,
+              }}
+            >
+              Today
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setUi({ date: addDays(k, -1), swap: null })}
@@ -44,10 +58,10 @@ export function Today() {
           </button>
           <button
             type="button"
-            onClick={() => { if (k !== today) setUi({ date: addDays(k, 1), swap: null }); }}
+            onClick={() => setUi({ date: addDays(k, 1), swap: null })}
             aria-label="Next day"
-            className="fr hov-border"
-            style={arrowStyle(k === today ? C.ghost2 : C.muted)}
+            className="fr hov-arrow"
+            style={arrowStyle(C.muted)}
           >
             ›
           </button>
@@ -95,20 +109,26 @@ export function Today() {
       <Card>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
           <div style={{ padding: '16px 14px 16px 18px' }}>
-            <CardLabel>kcal left</CardLabel>
-            <div style={bigNumber}>{n(T.kcal - con[0])}</div>
-            <div style={subNumber}>{`${n(con[0])} of ${n(T.kcal)} eaten`}</div>
+            <CardLabel>{ahead ? 'kcal planned' : 'kcal left'}</CardLabel>
+            <div style={bigNumber}>{n(ahead ? plan[0] : T.kcal - con[0])}</div>
+            <div style={subNumber}>
+              {ahead ? `${n(T.kcal)} target` : `${n(con[0])} of ${n(T.kcal)} eaten`}
+            </div>
           </div>
           <div style={{ padding: '16px 18px 16px 14px', borderLeft: `1px solid ${C.track}` }}>
-            <CardLabel>protein left</CardLabel>
+            <CardLabel>{ahead ? 'protein planned' : 'protein left'}</CardLabel>
             <div style={bigNumber}>
-              {Math.max(0, Math.round(T.protein - con[1]))}
+              {ahead
+                ? Math.round(plan[1])
+                : Math.max(0, Math.round(T.protein - con[1]))}
               <span style={{ fontSize: 19, letterSpacing: 0, color: C.faint2 }}>g</span>
             </div>
             <div style={subNumber}>
-              {con[1] >= T.protein
-                ? `floor cleared, ${Math.round(con[1])} g`
-                : `${Math.round(con[1])} of ${T.protein} g floor`}
+              {ahead
+                ? `${T.protein} g floor`
+                : con[1] >= T.protein
+                  ? `floor cleared, ${Math.round(con[1])} g`
+                  : `${Math.round(con[1])} of ${T.protein} g floor`}
             </div>
           </div>
         </div>
@@ -119,7 +139,7 @@ export function Today() {
             display: 'flex', flexDirection: 'column', gap: 11,
           }}
         >
-          {macroBars(con, plan, T).map((b) => (
+          {macroBars(ahead ? plan : con, plan, T).map((b) => (
             <div key={b.k} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <div style={{ width: 32, fontSize: 11, color: C.muted3 }}>{b.k}</div>
               <div
@@ -155,15 +175,23 @@ export function Today() {
         </div>
       </Card>
 
+      {ahead && (
+        <Note>Preview. Ticking, swaps and logging open when the day comes round.</Note>
+      )}
+
       {/* --- strength check, training days only --- */}
-      {!flex && tpl.kind === 'Training' && <StrengthCard dateKey={k} />}
+      {!flex && !ahead && tpl.kind === 'Training' && <StrengthCard dateKey={k} />}
 
       {/* --- the day's meals --- */}
       {!flex && (
         <Card style={{ overflow: 'hidden' }}>
           <CardHead
             label="Meals"
-            meta={`${day.done.length} of ${tpl.meals.length} ticked`}
+            meta={
+              ahead
+                ? `${tpl.meals.length} planned`
+                : `${day.done.length} of ${tpl.meals.length} ticked`
+            }
             metaMono
             style={{ padding: '16px 18px 12px' }}
           />
@@ -179,37 +207,37 @@ export function Today() {
                 }}
               >
                 <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      patchDay(k, (cur) => ({
-                        ...cur,
-                        done: cur.done.includes(m.id)
-                          ? cur.done.filter((x) => x !== m.id)
-                          : [...cur.done, m.id],
-                      }))
-                    }
-                    aria-pressed={on}
-                    aria-label={`${on ? 'Untick' : 'Tick'} ${m.slot}`}
-                    className="fr-in3"
-                    style={{
-                      flex: '0 0 auto', width: 44, height: 44, marginTop: -6, display: 'grid',
-                      placeItems: 'center', background: 'transparent', border: 0,
-                      cursor: 'pointer', borderRadius: 14,
-                    }}
-                  >
-                    <span
-                      style={{
-                        width: 24, height: 24, borderRadius: '50%',
-                        border: `1.5px solid ${on ? C.ink : C.ghost2}`,
-                        background: on ? C.ink : 'transparent', display: 'grid',
-                        placeItems: 'center', color: C.card, fontSize: 12, lineHeight: 1,
-                        transition: 'background .2s,border-color .2s',
-                      }}
+                  {ahead ? (
+                    <div aria-hidden="true" style={tickBox}>
+                      <span style={{ ...tickDot, borderStyle: 'dashed' }} />
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        patchDay(k, (cur) => ({
+                          ...cur,
+                          done: cur.done.includes(m.id)
+                            ? cur.done.filter((x) => x !== m.id)
+                            : [...cur.done, m.id],
+                        }))
+                      }
+                      aria-pressed={on}
+                      aria-label={`${on ? 'Untick' : 'Tick'} ${m.slot}`}
+                      className="fr-in3"
+                      style={{ ...tickBox, cursor: 'pointer' }}
                     >
-                      {on ? '✓' : ''}
-                    </span>
-                  </button>
+                      <span
+                        style={{
+                          ...tickDot,
+                          border: `1.5px solid ${on ? C.ink : C.ghost2}`,
+                          background: on ? C.ink : 'transparent',
+                        }}
+                      >
+                        {on ? '✓' : ''}
+                      </span>
+                    </button>
+                  )}
 
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div
@@ -245,7 +273,7 @@ export function Today() {
                     <div style={{ marginTop: 6 }}>
                       {m.comps.map((c) => {
                         const r = resolveComp(data, c, k);
-                        return r.sw ? (
+                        return r.sw && !ahead ? (
                           <button
                             key={c.id}
                             type="button"
@@ -275,11 +303,24 @@ export function Today() {
                             key={c.id}
                             style={{
                               display: 'flex', alignItems: 'center', gap: 10, minHeight: 34,
-                              padding: '4px 32px 4px 0', borderBottom: `1px solid ${C.paper}`,
+                              padding: r.sw ? '4px 10px 4px 0' : '4px 32px 4px 0',
+                              borderBottom: `1px solid ${r.sw ? C.hair : C.paper}`,
                             }}
                           >
                             <span style={{ flex: 1, fontSize: 13, color: C.muted2 }}>{r.name}</span>
                             <Mono size={11.5} color={C.faint}>{r.amt}</Mono>
+                            {/* swappable, but only once the day is here */}
+                            {r.sw && (
+                              <span
+                                style={{
+                                  width: 22, height: 22, borderRadius: '50%', background: C.tint,
+                                  display: 'grid', placeItems: 'center', fontSize: 11,
+                                  color: C.faint2,
+                                }}
+                              >
+                                ⇆
+                              </span>
+                            )}
                           </div>
                         );
                       })}
@@ -292,17 +333,25 @@ export function Today() {
         </Card>
       )}
 
-      {flex && <Note>Flex day. Same macros, your food. Log what you eat as you go.</Note>}
+      {flex && (
+        <Note>
+          {ahead
+            ? 'Flex day. Same macros, your food — nothing to plan.'
+            : 'Flex day. Same macros, your food. Log what you eat as you go.'}
+        </Note>
+      )}
 
       {/* --- anything eaten off plan, and the whole log on a flex day --- */}
-      <ManualCard
-        dateKey={k}
-        entries={day.manual}
-        label={flex ? 'Entries' : 'Other'}
-        empty={flex ? 'Nothing logged yet.' : 'Nothing off plan today.'}
-      />
+      {!ahead && (
+        <ManualCard
+          dateKey={k}
+          entries={day.manual}
+          label={flex ? 'Entries' : 'Other'}
+          empty={flex ? 'Nothing logged yet.' : 'Nothing off plan today.'}
+        />
+      )}
 
-      <StepsCard dateKey={k} />
+      {!ahead && <StepsCard dateKey={k} />}
     </section>
   );
 }
@@ -589,28 +638,64 @@ function StepsCard({ dateKey }: { dateKey: string }) {
 /* ---------- helpers ---------- */
 
 /**
- * One row per macro. The filled width is scaled against whichever of
- * eaten / target / planned is largest, so an overshoot stays on the bar.
+ * One row per macro. `shown` is what has been eaten, or the day's plan when it
+ * has not happened yet. The filled width is scaled against whichever of
+ * shown / target / planned is largest, so an overshoot stays on the bar.
  */
-function macroBars(con: Macro, plan: Macro, T: { kcal: number; protein: number; fat: number; carbs: number }) {
+function macroBars(shown: Macro, plan: Macro, T: { kcal: number; protein: number; fat: number; carbs: number }) {
   const rows: Array<[string, number, number, number, boolean]> = [
-    ['kcal', con[0], T.kcal, plan[0], true],
-    ['pro', con[1], T.protein, plan[1], false],
-    ['fat', con[2], T.fat, plan[2], false],
-    ['carb', con[3], T.carbs, plan[3], false],
+    ['kcal', shown[0], T.kcal, plan[0], true],
+    ['pro', shown[1], T.protein, plan[1], false],
+    ['fat', shown[2], T.fat, plan[2], false],
+    ['carb', shown[3], T.carbs, plan[3], false],
   ];
-  return rows.map(([key, eaten, target, plannedV, isKcal]) => {
-    const scale = Math.max(target, plannedV, eaten) || 1;
+  return rows.map(([key, value, target, plannedV, isKcal]) => {
+    const scale = Math.max(target, plannedV, value) || 1;
     return {
       k: key,
-      pct: `${(Math.min(1, eaten / scale) * 100).toFixed(1)}%`,
+      pct: `${(Math.min(1, value / scale) * 100).toFixed(1)}%`,
       mark: `${((target / scale) * 100).toFixed(1)}%`,
       txt: isKcal
-        ? `${n(eaten)} / ${n(target)}`
-        : `${Math.round(eaten)} / ${target} g`,
+        ? `${n(value)} / ${n(target)}`
+        : `${Math.round(value)} / ${target} g`,
     };
   });
 }
+
+/** `Today, ` / `Tomorrow, ` / `In 4 days, ` — nothing for a day already past. */
+function relDay(today: string, key: string): string {
+  const d = diffDays(today, key);
+  if (d === 0) return 'Today, ';
+  if (d === 1) return 'Tomorrow, ';
+  return d > 1 ? `In ${d} days, ` : '';
+}
+
+/** The 44px tap target each meal's tick sits in. */
+const tickBox = {
+  flex: '0 0 auto',
+  width: 44,
+  height: 44,
+  marginTop: -6,
+  display: 'grid' as const,
+  placeItems: 'center' as const,
+  background: 'transparent',
+  border: 0,
+  borderRadius: 14,
+};
+
+/** The circle inside `tickBox`. Callers override the border and fill. */
+const tickDot = {
+  width: 24,
+  height: 24,
+  borderRadius: '50%',
+  border: `1.5px solid ${C.ghost2}`,
+  display: 'grid' as const,
+  placeItems: 'center' as const,
+  color: C.card,
+  fontSize: 12,
+  lineHeight: 1,
+  transition: 'background .2s,border-color .2s',
+};
 
 const arrowStyle = (color: string) => ({
   width: 44,

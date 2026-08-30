@@ -4,8 +4,8 @@ A 12-week cutting tracker: plan the day's meals, log the morning weigh-in, and r
 the trend rather than the noise. Ported from the Claude Design project
 `Cut Tracker.dc.html`.
 
-Offline-first: every edit is written locally and instantly, then synced to
-Postgres in the background. It opens and records in a basement gym with no signal.
+Offline-first: every edit is written locally and instantly, and goes to Postgres
+when you press Save. It opens and records in a basement gym with no signal.
 
 **Deploying it? See [DEPLOY.md](DEPLOY.md).**
 
@@ -64,10 +64,11 @@ src/
     merge.ts          pure last-write-wins conflict resolution
     merge.test.ts
     engine.ts         pull, merge, push
+    photos.ts         progress photos, in Storage rather than a table
   auth/               AuthProvider, SignIn
-  state/store.tsx     local-first state, persistence, sync scheduling
+  state/store.tsx     local-first state, persistence, the save action
   screens/            Today, WeighIn, Progress, Log, Setup
-  components/         ui.tsx, TrendChart, SwapSheet, FoodSheet, ImageSlot, SyncBadge
+  components/         ui.tsx, TrendChart, SwapSheet, FoodSheet, ImageSlot, SaveBar
 supabase/migrations/  schema + row-level security
 ```
 
@@ -101,24 +102,31 @@ because that drop is water and glycogen.
 target band and says which single thing to change. Nothing moves between
 checkpoints.
 
-**Sync.** Each row carries the timestamp of its last local edit. A sync pulls the
-whole table (a 12-week cut is a few hundred rows), keeps whichever side is newer
-per row, and pushes back only the rows this device won. It runs on launch, on
-reconnect, on focus, ten-minutely, and four seconds after you stop editing —
-but only when a row is actually ahead of the last sync. Automatic runs are
-floored at one a minute, so tabbing in and out does not start a conversation
-with the server.
+**Saving is explicit.** Each row carries the timestamp of its last local edit. A
+save pulls the whole table (a 12-week cut is a few hundred rows), keeps whichever
+side is newer per row, and pushes back only the rows this device won.
 
-`mergeStates` returns the state object it was given when a sync changed nothing.
-That identity is load-bearing: the store reads a new object as "an edit
-happened", so allocating a fresh one on every sync makes each sync schedule the
-next, forever.
+It runs on launch — the one moment another device's edits can arrive without
+warning — and then only when you press Save. Nothing is pushed in the background
+and nothing is pulled down mid-session, so the screen never changes under you and
+the server never gets a half-finished thought. The bar above the tab bar counts
+what this device is holding and is the only way to send it.
+
+That count is a timestamp comparison against the last successful save, not a
+diff, so it is honest about rows and silent about fields: editing one meal twice
+before saving still reads as one unsaved day.
 
 ## Notes
 
-- **Progress photos** stay on the device. They are held as data URLs under
-  `cutTracker.photos.v1` and are not synced — they would dominate the row size,
-  and Supabase Storage is the right home if you ever want them shared.
+- **Progress photos** go to a private Supabase Storage bucket, one object per
+  slot at `photos/<user id>/day-1.jpg`. They are deliberately outside
+  `PersistedState`: the log syncs as whole tables under a last-write-wins stamp,
+  and a photo is a few hundred kilobytes that only ever has one author. Reads go
+  through a short-lived signed URL, uploads are re-encoded to a bounded JPEG in
+  the browser first, and both happen immediately rather than waiting for Save.
+  With no backend configured they fall back to data URLs under
+  `cutTracker.photos.v1`, which is also where photos from before the move sit
+  until the Progress screen next opens and sends them up.
 - **The macro row's figure column is 84px**, matching the design. On a
   fully-eaten day `1,840 / 1,850` wraps to two lines; a `white-space: nowrap`
   there fixes it if that bothers you.

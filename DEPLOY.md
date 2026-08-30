@@ -16,24 +16,28 @@ Budget about 15 minutes. Everything below is on free tiers.
 
 ## 2. Create the schema
 
-In the dashboard, open **SQL Editor → New query**, paste the entire contents of
-[`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql), and run it.
-Then do the same with
-[`supabase/migrations/0002_foods.sql`](supabase/migrations/0002_foods.sql), which
-adds the two columns holding your own food figures.
+In the dashboard, open **SQL Editor → New query** and run each migration in
+order, pasting the whole file each time:
 
-`0001` creates four tables (`settings`, `days`, `weigh_ins`, `measurements`),
-their indexes, and the row-level-security policies that make each row reachable
-only by the user who owns it. Both files are safe to re-run.
+| File | What it adds |
+| --- | --- |
+| [`0001_init.sql`](supabase/migrations/0001_init.sql) | The four tables (`settings`, `days`, `weigh_ins`, `measurements`), their indexes, and the row-level-security policies that make each row reachable only by its owner. |
+| [`0002_foods.sql`](supabase/migrations/0002_foods.sql) | The two `settings` columns holding your own food figures. |
+| [`0003_photos.sql`](supabase/migrations/0003_photos.sql) | The private `photos` storage bucket and its policies, so progress photos live on the account instead of the device. |
 
-Verify: **Table Editor** should list the four tables, each showing "RLS enabled",
-and `settings` should have `foods` and `custom_foods` columns.
+Every file is safe to re-run.
+
+Verify: **Table Editor** lists the four tables, each showing "RLS enabled", and
+`settings` has `foods` and `custom_foods` columns. **Storage** lists a `photos`
+bucket, and it must **not** be marked public.
 
 > Prefer the CLI? `supabase link --project-ref <ref>` then `supabase db push`.
 
-**Already running an older deploy?** Run `0002` on its own. Until you do, the app
-notices the missing columns and syncs everything else as normal — your food edits
-simply stay on the device that made them.
+**Already running an older deploy?** Run the migrations you are missing on their
+own; each one degrades gracefully until you do. Without `0002` the app syncs
+everything else as normal and your food edits stay on the device that made them.
+Without `0003` the photo frames report that the bucket is missing, and the rest
+of the Progress screen is unaffected.
 
 ## 3. Turn off open sign-up
 
@@ -125,21 +129,26 @@ time it reaches the network.
 
 ## Checking it works
 
-1. Sign in on your laptop, tick a couple of meals, log a weigh-in.
+1. Sign in on your laptop, tick a couple of meals, log a weigh-in. **Save** appears
+   above the tab bar — press it.
 2. In Supabase, **Table Editor → days** should show a row for today with your
    ticked meal ids in `done`.
-3. Sign in on your phone. The same data should appear within a few seconds.
-4. Put the phone in aeroplane mode, tick another meal, then turn the radio back
-   on. The badge above the tab bar counts what is waiting and clears once it
-   lands.
+3. Sign in on your phone. The same data should appear — launch is when a device
+   reconciles.
+4. Put the phone in aeroplane mode and tick another meal. Save reads
+   `Offline · 1 unsaved`; turn the radio back on and press it again.
 
 ## How conflicts resolve
 
-Every row carries the timestamp of its last local edit. Sync pulls the whole
+Every row carries the timestamp of its last local edit. Saving pulls the whole
 table, keeps whichever side is newer **per row**, then pushes back only the rows
 your device won. Editing Monday on your phone and Tuesday on your laptop while
 both are offline keeps both changes; editing *the same day* on both keeps the
 later edit and discards the earlier one.
+
+Because nothing syncs on its own, "later edit" means later by the clock, not by
+who saved first — a change made this morning and saved tonight still loses to one
+made this afternoon.
 
 That is deliberate — it is a personal log, not a shared document, and per-row
 last-write-wins is the behaviour that never surprises you. See
@@ -152,7 +161,7 @@ last-write-wins is the behaviour that never surprises you. See
 Check it in the deployed bundle: it is inlined, so a stale deploy keeps the old
 value.
 
-**Signed in, but nothing syncs** — open the console and look for a 401 or 42501.
+**Signed in, but Save fails** — open the console and look for a 401 or 42501.
 That means the SQL from step 2 did not run, or RLS is on with no policy. Re-run
 the migration.
 
@@ -164,11 +173,17 @@ means rows were inserted by hand in the dashboard with the wrong `user_id`.
 and updates in the background, so a new deploy appears on second launch. To force
 it: DevTools → Application → Service Workers → Unregister, then reload.
 
-**Data on the phone looks stale** — the app syncs on launch, on reconnect, when
-the tab regains focus, every ten minutes, and a few seconds after an edit
-settles. Automatic runs are floored at one a minute; *Setup → Sync now* ignores
-that and goes immediately.
+**Data on the phone looks stale** — the app only talks to the database on launch
+and when you press Save, so another device's changes arrive on the next launch.
+*Setup → Check for changes* pulls them without waiting for one.
 
 **Food edits are not reaching the other device** — migration `0002` has not been
-applied to the database. Everything else still syncs; run it from step 2 and the
-edits go up on the next sync.
+applied to the database. Everything else still saves; run it from step 2 and the
+edits go up on the next save.
+
+**A photo frame says "Bucket not found"** — migration `0003` has not been applied.
+Run it from step 2; the photo is still on the device that took it and goes up the
+next time that device opens the Progress screen.
+
+**A photo frame says "new row violates row-level security policy"** — the bucket
+exists but its policies do not. Re-run `0003`, which drops and recreates them.

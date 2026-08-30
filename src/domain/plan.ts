@@ -43,6 +43,9 @@ export const MEM: Record<SwapGroupId, SwapGroup> = {
     members: [
       { id: 'chicken', name: 'Chicken breast', per: '150 g', m: [248, 46, 5, 0] },
       { id: 'prawns', name: 'Prawns', per: '150 g', m: [149, 36, 1, 0] },
+      // John West chunks in brine: 106 kcal, 25 g protein per 100 g drained.
+      // Priced at two 145 g tins, which drain to roughly 190 g.
+      { id: 'tuna', name: 'John West tuna, brine', per: '190 g drained', m: [201, 47, 1, 0] },
       { id: 'mince', name: 'Beef mince, 5%', per: '125 g', m: [171, 26, 6, 0] },
       { id: 'diced', name: 'Diced lean beef', per: '150 g', m: [180, 30, 5, 0] },
     ],

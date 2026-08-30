@@ -254,13 +254,13 @@ export function Progress() {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
           <div>
             <div style={photoFrame}>
-              <ImageSlot id="cut-photo-day-1" placeholder="day 1" />
+              <ImageSlot slot="day-1" placeholder="day 1" />
             </div>
             <div style={photoCaption}>{`Day 1 · ${fdate(set.startDate)}`}</div>
           </div>
           <div>
             <div style={photoFrame}>
-              <ImageSlot id="cut-photo-latest" placeholder="latest" />
+              <ImageSlot slot="latest" placeholder="latest" />
             </div>
             <div style={photoCaption}>{`Day ${dn} · ${fdate(today)}`}</div>
           </div>

@@ -161,14 +161,14 @@ export interface PersistedState {
   measurements: Measurement[];
 }
 
-/** Where a sync run has got to, for the status badge. */
+/** Where a save has got to, for the Save bar. */
 export type SyncPhase = 'local' | 'idle' | 'syncing' | 'offline' | 'error';
 
 export interface SyncStatus {
   phase: SyncPhase;
-  /** ISO timestamp of the last fully successful sync. */
+  /** ISO timestamp of the last fully successful save. */
   lastSyncAt: string | null;
-  /** Local edits not yet accepted by the server. */
+  /** Rows this device is holding that the server has not accepted. */
   pending: number;
   error: string | null;
 }

@@ -345,7 +345,7 @@ function FoodRowButton({ row, onOpen }: { row: FoodRow; onOpen: () => void }) {
 
 /** Who you are signed in as, and how the log is being stored. */
 function AccountCard() {
-  const { sync, syncNow } = useApp();
+  const { sync, saveNow } = useApp();
   const { email, signOut } = useAuth();
 
   if (!isRemoteConfigured) {
@@ -359,7 +359,7 @@ function AccountCard() {
           }}
         >
           Running on this device only. Set <code>VITE_SUPABASE_URL</code> and{' '}
-          <code>VITE_SUPABASE_ANON_KEY</code> to sync your log to the database.
+          <code>VITE_SUPABASE_ANON_KEY</code> to save your log to the database.
         </div>
       </Card>
     );
@@ -385,14 +385,16 @@ function AccountCard() {
       <div style={{ display: 'flex', gap: 8, marginTop: 13 }}>
         <button
           type="button"
-          onClick={syncNow}
+          onClick={saveNow}
           className="fr hov-tint"
           style={{
             flex: 1, height: 46, background: C.tint, border: 0, borderRadius: 13,
             color: C.ink, fontSize: 13, fontWeight: 600, cursor: 'pointer',
           }}
         >
-          Sync now
+          {sync.pending
+            ? `Save ${sync.pending} change${sync.pending === 1 ? '' : 's'}`
+            : 'Check for changes'}
         </button>
         <button
           type="button"
@@ -496,10 +498,10 @@ function DataCard({
 
 function syncLabel(sync: ReturnType<typeof useApp>['sync']): string {
   switch (sync.phase) {
-    case 'syncing': return 'syncing…';
-    case 'offline': return sync.pending ? `offline · ${sync.pending} to send` : 'offline';
-    case 'error': return 'sync failed';
+    case 'syncing': return 'saving…';
+    case 'offline': return sync.pending ? `offline · ${sync.pending} unsaved` : 'offline';
+    case 'error': return 'save failed';
     case 'local': return 'this device only';
-    default: return sync.pending ? `${sync.pending} to send` : 'synced';
+    default: return sync.pending ? `${sync.pending} unsaved` : 'all saved';
   }
 }
